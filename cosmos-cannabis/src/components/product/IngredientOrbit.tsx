@@ -12,16 +12,9 @@ const POST: PostSettings = { threshold: 0.9, bloom: 0.4, streak: 0.08, aberratio
 const RINGS = [22, 31, 40, 48];
 const ANGLES = [-38, 148, 32, 212];
 
-/** mg → a 0..1 bar length on a log scale, so 5 mg and 100 mg both read */
-function doseBar(amount: string) {
-  const mg = parseFloat(amount);
-  if (!Number.isFinite(mg) || mg <= 0) return 0;
-  return Math.min(1, Math.max(0.12, Math.log10(mg) / Math.log10(200)));
-}
-
 /**
  * "What's inside" as a small solar system: the gummy itself, in 3D, at the centre, and each active
- * ingredient on its own orbit, numbered and keyed to the dose list beside it (log-scaled bars).
+ * ingredient on its own orbit, numbered and keyed to the dose list beside it.
  */
 export function IngredientOrbit({ slug }: { slug: string }) {
   const p = getProduct(slug)!;
@@ -62,20 +55,19 @@ export function IngredientOrbit({ slug }: { slug: string }) {
       <div>
         <ol className="divide-y divide-line border-y border-line">
           {actives.map((ing, i) => (
-            <li key={ing.name} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 py-5">
+            // no dose bars: on a shared scale the 5 mg of leaf extract looked like a minor ingredient next to 100 mg
+            <li key={ing.name} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 py-5">
               <span className="font-mono text-xs tracking-[0.16em]" style={{ color: tone(p.color) }}>
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="text-base text-star/90">{ing.name}</span>
-              <span className="font-mono text-sm text-star tabular-nums">{ing.amount}</span>
-              <span className="col-start-2 col-end-4 h-[3px] overflow-hidden rounded-full bg-white/8">
-                <span className="block h-full rounded-full" style={{ width: `${doseBar(ing.amount) * 100}%`, background: p.color, boxShadow: `0 0 12px ${p.color}` }} />
-              </span>
+              <span className="text-base text-star/90 sm:text-lg">{ing.name}</span>
+              <span className="text-base font-medium text-star tabular-nums">{ing.amount}</span>
             </li>
           ))}
         </ol>
-        {base && <p className="mt-5 text-sm text-dust">Base: {base.name.toLowerCase()}.</p>}
-        <p className="mt-2 text-xs text-dust">Vegan. No artificial colours. Contains no flower or resin. Amounts are per gummy.</p>
+        <p className="mt-5 text-sm leading-relaxed text-star/70">
+          {base ? `Made with ${base.name.toLowerCase()}. ` : ""}Vegan, no artificial colours, no flower or resin. Amounts are per gummy.
+        </p>
       </div>
     </div>
   );

@@ -35,7 +35,7 @@ export function ProductCard({ product }: { product: Product; index?: number }) {
           <div>
             <p className="text-2xl font-semibold tracking-tight tabular-nums">{inr(product.price)}</p>
             <p className="text-[13px] text-dust">
-              {product.count} gummies · <Placeholder note="dose per gummy">{product.mgPerGummy} mg</Placeholder> each · {inr(perGummy)} a gummy
+              {product.count} gummies · <Placeholder note="dose per gummy" fallback={`${product.mgPerGummy} mg`}>{product.mgPerGummy} mg</Placeholder> each · {inr(perGummy)} a gummy
             </p>
           </div>
           <AddToCartButton slug={product.slug} label="Add" />

@@ -47,7 +47,9 @@ export function LabCertificate({ batch, coaUrl, color, compact = false }: { batc
       <LabSeal id={`seal-${batch}`} className={compact ? "mb-5 w-20" : "mx-auto w-36 sm:w-44"} color={color} />
       <div className="relative">
         <p className="font-mono text-[11px] tracking-[0.18em] text-dust uppercase">{compact ? "Certificate of analysis" : <>Certificate of analysis<Placeholder note="lab accreditation"> · NABL-accredited lab</Placeholder></>}</p>
-        <p className={clsx("mt-3 font-mono tracking-[0.04em] whitespace-nowrap text-star", compact ? "text-xl" : "text-3xl sm:text-4xl")}>Batch <Placeholder note="batch code" fallback="at launch">{batch}</Placeholder></p>
+        <p className={clsx("display mt-3 whitespace-nowrap text-star", compact ? "text-2xl" : "text-3xl sm:text-4xl")}>
+          Batch <Placeholder note="batch code" fallback="number at launch">{batch}</Placeholder>
+        </p>
         <ul className={clsx("mt-6 grid gap-3", !compact && "lg:grid-cols-3")}>
           {TESTS.map((t) => (
             <li key={t.name} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-black/30 px-4 py-3 lg:flex-col">

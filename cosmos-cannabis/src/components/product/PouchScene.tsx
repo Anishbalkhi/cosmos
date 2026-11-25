@@ -116,9 +116,11 @@ export function PouchScene({ slug, turntable = false, className }: { slug: strin
     if (!st.drag) {
       st.spin += st.vel;
       st.vel *= 0.94;
-      if (turntable) st.yaw += dt * 0.32;
+      // after a drag the pouch drifts back to its front (it used to turn all the way round on its own, so half
+      // the time the page opened on the back label)
+      if (turntable && Math.abs(st.vel) < 0.002) st.spin += (Math.round(st.spin / (2 * Math.PI)) * 2 * Math.PI - st.spin) * (1 - Math.exp(-dt * 1.2));
     }
-    const base = turntable ? st.yaw - 0.35 : Math.sin(now * 0.35) * 0.42 - 0.18;
+    const base = turntable ? Math.sin(now * 0.28) * 0.5 - 0.15 : Math.sin(now * 0.35) * 0.42 - 0.18;
     st.orbit += dt * (0.3 + 0.55 * st.hover);
     return {
       ...fixed!,

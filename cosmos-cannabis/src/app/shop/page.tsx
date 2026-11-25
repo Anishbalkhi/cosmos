@@ -88,7 +88,7 @@ function ShopBody({ active }: { active?: NeedId }) {
       </p>
 
       {/* the three side by side: what a shop page most needs and the cards can't say */}
-      <section className="mt-24 sm:mt-32" aria-labelledby="compare-title">
+      <section id="compare" className="mt-24 scroll-mt-24 sm:mt-32" aria-labelledby="compare-title">
         <p className="eyebrow mb-5">Compare</p>
         <h2 id="compare-title" className="display text-4xl text-balance sm:text-5xl">
           Which one is for you?

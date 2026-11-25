@@ -7,7 +7,9 @@ import { Container } from "@/components/ui/Section";
 import { GlyphBadge } from "@/components/product/Pouch";
 import { PouchScene } from "@/components/product/PouchScene";
 import { IngredientOrbit } from "@/components/product/IngredientOrbit";
-import { DoseTimeline } from "@/components/product/DoseTimeline";
+import { DoseClock } from "@/components/ui/DoseClock";
+import { UniverseStage } from "@/components/journey/UniverseStage";
+import { NIGHT_SKY } from "@/lib/journey";
 import { LabCertificate } from "@/components/product/LabCertificate";
 import { ShaderCanvas } from "@/components/gl/ShaderCanvas";
 import { binaryFrag, whirlpoolFrag } from "@/components/gl/sectionShaders";
@@ -45,18 +47,28 @@ async function ProductPageContent({ params }: { params: PageProps<"/products/[sl
   const others = products.filter((o) => o.slug !== p.slug);
   const perGummy = Math.round(p.price / p.count);
 
+  const [lead, rest] = p.name.includes(" – ") ? p.name.split(" – ") : [null, p.name];
+  const notes = p.howTo.slice(0, -1);
+  const warning = p.howTo[p.howTo.length - 1];
+
   return (
     <>
+      {/* one night sky behind the whole page, as on every other page: the scenes float in it */}
+      <UniverseStage sky={NIGHT_SKY} />
       {/* main block */}
-      <section className="relative overflow-hidden">
-        <Container className="grid gap-10 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-16">
-          <div className="relative aspect-square overflow-hidden rounded-[32px] border border-line bg-black">
-            {/* the pouch turns all the way round (front and back label); drag to spin it */}
-            <PouchScene slug={p.slug} turntable />
-            <span className="pointer-events-none absolute top-5 left-5 rounded-full border border-white/20 bg-black/30 px-3 py-1 font-mono text-[11px] tracking-[0.16em] uppercase backdrop-blur">
+      <section className="relative">
+        <Container className="grid gap-8 pt-6 pb-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-12 lg:pb-16">
+          <div className="relative">
+            {/* the pouch faces you and sways; drag to see the back. Its scene fades into the sky (no box) */}
+            <div className="relative aspect-square [mask-image:radial-gradient(closest-side,#000_72%,transparent)]">
+              <PouchScene slug={p.slug} turntable />
+            </div>
+            <span className="pointer-events-none absolute top-3 left-3 rounded-full border border-white/20 bg-black/50 px-3 py-1 font-mono text-[11px] tracking-[0.16em] uppercase backdrop-blur sm:top-6 sm:left-6">
               For {need.name}
             </span>
-            <span className="pointer-events-none absolute right-5 bottom-5 font-mono text-[11px] tracking-[0.16em] text-dust uppercase">Drag to turn</span>
+            <span className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-star/80 uppercase backdrop-blur sm:right-6 sm:bottom-6">
+              Drag to turn
+            </span>
           </div>
 
           <div className="flex flex-col justify-center">
@@ -66,16 +78,24 @@ async function ProductPageContent({ params }: { params: PageProps<"/products/[sl
               </Link>{" "}
               / <span className="text-star">{p.short}</span>
             </nav>
-            <h1 className="display mt-5 text-5xl sm:text-6xl">{p.name}</h1>
-            <p className="mt-4 text-lg text-dust">{p.tagline}</p>
+            {/* the short name large; a two-part name ("Space Elevator – Nirvana") keeps its first part on its own
+                line above, instead of wrapping with a dash at the start of a line */}
+            <h1 className="mt-5">
+              {lead && <span className="eyebrow block text-star/70">{lead}</span>}
+              <span className="display mt-2 block text-5xl text-balance sm:text-6xl">{rest}</span>
+            </h1>
+            <p className="mt-4 text-lg text-star/75">{p.tagline}</p>
 
-            <div className="mt-8 flex items-baseline gap-4">
-              <p className="text-3xl font-bold">{inr(p.price)}</p>
+            <div className="mt-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <p className="text-3xl font-semibold tabular-nums">{inr(p.price)}</p>
               <p className="text-sm text-dust">
-                {p.count} gummies · {p.mgPerGummy} mg each · {inr(perGummy)} per gummy
+                {p.count} gummies · {p.mgPerGummy} mg each · {inr(perGummy)} per gummy · incl. GST
               </p>
             </div>
-            <p className="mt-1 text-xs text-dust">Inclusive of GST</p>
+            {/* the two things people check first, right under the price on a phone (the full list is further down) */}
+            <p className="mt-3 text-sm text-star/70 lg:hidden">
+              Free shipping over {inr(site.freeShippingOver)} · Lab report for every batch
+            </p>
 
             <div className="mt-8">
               <BuyBox slug={p.slug} price={inr(p.price)} />
@@ -98,21 +118,19 @@ async function ProductPageContent({ params }: { params: PageProps<"/products/[sl
       </section>
 
       {/* story of the name */}
-      <section className="py-24 sm:py-32" style={{ background: `linear-gradient(180deg, transparent, ${tone(p.color)}10 30%, ${tone(p.color)}10 70%, transparent)` }}>
+      <section className="py-16 sm:py-24">
         <Container className="grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <p className="eyebrow mb-5" style={{ color: tone(p.color) }}>
               The story of the name
             </p>
-            <h2 className="display text-5xl sm:text-6xl">{p.name}</h2>
-            <p className="mt-8 max-w-xl text-lg leading-relaxed text-star/85">{p.story}</p>
+            <h2 className="display text-4xl text-balance sm:text-5xl">Where the name comes from.</h2>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-star/85">{p.story}</p>
           </Reveal>
           <Reveal delay={150} className="mx-auto w-full max-w-sm">
+            {/* just the world, glowing in the product's colour (the dashed ring and its dot read as stray decoration) */}
             <div className="relative aspect-square [contain:layout]">
-              <div className="absolute inset-3 rounded-full border border-dashed border-white/15">
-                <span className="absolute top-1/2 -left-2 h-4 w-4 rounded-full" style={{ background: p.color, boxShadow: `0 0 24px ${p.color}` }} />
-              </div>
-              <div className="absolute inset-[12%] rounded-full" style={{ boxShadow: `0 0 120px ${p.color}55` }}>
+              <div className="absolute inset-[10%] rounded-full" style={{ boxShadow: `0 0 120px ${p.color}55` }}>
                 {p.glyph === "moon" ? (
                   <Planet name="moon" shade="soft" glow="rgba(246,220,174,0.3)" className="h-full w-full" />
                 ) : p.glyph === "elevator" ? (
@@ -135,36 +153,45 @@ async function ProductPageContent({ params }: { params: PageProps<"/products/[sl
       </section>
 
       {/* what's inside: the gummy in 3D, its actives on orbit rings */}
-      <section className="py-24 sm:py-32">
+      <section className="py-16 sm:py-24">
         <Container>
           <p className="eyebrow mb-5">What&rsquo;s inside</p>
-          <h2 className="display max-w-2xl text-4xl sm:text-5xl">Per gummy, in orbit.</h2>
-          <div className="mt-14">
+          <h2 className="display max-w-2xl text-4xl sm:text-5xl">What&rsquo;s in each gummy.</h2>
+          <div className="mt-12">
             <IngredientOrbit slug={p.slug} />
           </div>
         </Container>
       </section>
 
       {/* how to take it: the dose clock */}
-      <section className="border-t border-line py-24 sm:py-32">
+      {/* the same two-hour clock as the home and Science pages, then the guidance as a plain list */}
+      <section className="py-16 sm:py-24">
         <Container>
           <p className="eyebrow mb-5">How to take it</p>
-          <h2 className="display max-w-2xl text-4xl sm:text-5xl">
-            Start low, go slow.
-          </h2>
-          <DoseTimeline color={p.color} notes={p.howTo} />
+          <h2 className="display max-w-2xl text-4xl sm:text-5xl">Start low, go slow.</h2>
+          <DoseClock className="mt-12 sm:mt-14" />
+          <ul className="mt-12 grid gap-x-10 gap-y-4 border-t border-line pt-8 text-star/85 md:grid-cols-3">
+            {notes.map((n) => (
+              <li key={n} className="leading-relaxed">
+                {n}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 rounded-2xl border border-[rgb(var(--accent-rgb)/0.35)] bg-[rgb(var(--accent-rgb)/0.06)] px-5 py-4 text-sm leading-relaxed text-star/90">
+            {warning}
+          </p>
         </Container>
       </section>
 
       {/* lab report */}
-      <section className="pb-24">
+      <section className="pt-8 pb-16 sm:pb-24">
         <Container>
           <LabCertificate batch={p.batch} coaUrl={p.coaUrl} color={p.color} />
         </Container>
       </section>
 
       {/* FAQ */}
-      <section className="pb-24 sm:pb-32">
+      <section className="py-16 sm:py-24">
         <Container className="grid gap-10 lg:grid-cols-[1fr_2fr]">
           <div>
             <p className="eyebrow mb-5">Questions</p>
@@ -173,18 +200,30 @@ async function ProductPageContent({ params }: { params: PageProps<"/products/[sl
               All FAQs
             </Link>
           </div>
-          <Accordion items={p.faqs} />
+          <Accordion items={p.faqs} openFirst />
         </Container>
       </section>
 
       {/* others */}
-      <section className="border-t border-line py-24 pb-36 md:pb-24">
+      {/* the same card size as the Shop page, with a third tile to compare all three */}
+      <section className="pt-16 pb-36 sm:pt-24 md:pb-24">
         <Container>
-          <h2 className="display text-4xl">Explore the rest of the range</h2>
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <p className="eyebrow mb-5">The range</p>
+          <h2 className="display text-4xl sm:text-5xl">Explore the other two.</h2>
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {others.map((o, i) => (
               <ProductCard key={o.slug} product={o} index={i} />
             ))}
+            <Link
+              href="/shop#compare"
+              className="group hidden flex-col justify-end rounded-[28px] border border-line p-8 transition-colors hover:border-white/25 lg:flex"
+            >
+              <p className="eyebrow text-star/60">Not sure?</p>
+              <p className="display mt-3 text-3xl">Compare all three side by side</p>
+              <p className="mt-6 text-sm font-semibold text-star">
+                See the comparison <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">→</span>
+              </p>
+            </Link>
           </div>
         </Container>
       </section>

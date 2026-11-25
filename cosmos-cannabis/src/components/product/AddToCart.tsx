@@ -37,15 +37,17 @@ export function BuyBox({ slug, price }: { slug: string; price: string }) {
   const add = useCart((s) => s.add);
   const [qty, setQty] = useState(1);
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div id="buybox" className="flex items-center gap-3">
       <QtyStepper value={qty} onChange={(q) => setQty(Math.max(1, q))} />
       <button
         type="button"
         data-sfx="added"
         onClick={() => add(slug, qty)}
-        className="inline-flex h-12 flex-1 items-center justify-center gap-3 rounded-full bg-flare px-8 font-semibold text-space transition-all duration-300 ease-cosmic hover:bg-flare-soft hover:shadow-[0_0_40px_4px_rgb(var(--accent-rgb)/0.35)] sm:flex-none"
+        className="inline-flex h-12 flex-1 items-center justify-center gap-3 rounded-full bg-flare px-5 font-semibold whitespace-nowrap text-space transition-all duration-300 ease-cosmic hover:bg-flare-soft hover:shadow-[0_0_40px_4px_rgb(var(--accent-rgb)/0.35)] sm:flex-none sm:px-8"
       >
-        Add to cart <span className="opacity-60">·</span> {price}
+        Add to cart
+        {/* the price is right above it on a phone: on a narrow screen the button keeps to one line without it */}
+        <span className="hidden opacity-60 min-[420px]:inline">·</span> <span className="hidden min-[420px]:inline">{price}</span>
       </button>
     </div>
   );

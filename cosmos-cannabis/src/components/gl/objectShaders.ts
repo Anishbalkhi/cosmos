@@ -227,7 +227,8 @@ void main(){
   gPR = rotY(uYaw) * rotX(uPitch) * rotZ(0.04 * sin(uOrbit * 0.7));
   for (int i = 0; i < 4; i++) {
     float a = uOrbit + float(i) * 1.5708;
-    gGP[i] = vec3(cos(a) * 0.98, -0.05 + 0.17 * sin(a + 0.7), sin(a) * 0.6);
+    // a tilted ring: the gummies pass in front low down, under the label, and climb behind it
+    gGP[i] = vec3(cos(a) * 1.02, -0.1 - 0.38 * sin(a), sin(a) * 0.62);
     gGR[i] = rotY(a * 1.6 + float(i)) * rotX(a * 1.2 + float(i) * 2.1);
   }
 
