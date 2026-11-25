@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { createLeaf, type Creature } from "./leaf";
+import { createLeaf, LEAF_TOP, type Creature } from "./leaf";
 import { pouchLabel } from "./pouchLabel";
 import { products } from "@/lib/data";
 
 /**
  * One scene behind the whole home page (project brief, "Home page sections"), driven by one scroll value
- * `s`: +1 per chapter. 0 plant hero, 1 manifesto (starlit valley), 2 the range (pouches),
+ * `s`: +1 per chapter. 0 leaf hero, 1 manifesto (starlit valley), 2 the range (pouches),
  * 3 science and standards, 4 numbers, 5 how to take it, 6 journal and launch list.
  *
- * The glass plant (the hero creature, after the Noomo Labs jellyfish) stays on screen from the hero through
+ * The glass fan leaf (the hero creature, after the Noomo Labs jellyfish) stays on screen from the hero through
  * the manifesto's statements, swimming to the free side of each one over a valley of star-shaped botanicals
  * that bloom as you scroll (Fernhollow). Then one gold light carries the rest of the way (reference: Klick
  * Consulting's orb behind large type): born from the plant's glow as the range opens, it drops the botanicals into each pouch in turn (Emberleaf), becomes the core the lab
@@ -71,7 +71,8 @@ const ORB_TALL: Key[] = [
 // the plant's path: [s, x, y, size]. The hero, then one place per manifesto statement (the page alternates
 // the statements left and right, so the plant swims to the other side), then it gives its light to the orb.
 const PLANT_WIDE: Key[] = [
-  [0.3, 0.05, 0.02, 1],
+  [0.1, 0.05, 0.02, 1],
+  [0.7, 0.5, -0.04, 0.74],
   [0.98, 0.5, -0.04, 0.74],
   [1.17, 0.5, -0.04, 0.74],
   [1.33, -0.5, -0.04, 0.74],
@@ -82,13 +83,14 @@ const PLANT_WIDE: Key[] = [
   [2.12, 0.44, 0.5, 0.08],
 ];
 const PLANT_TALL: Key[] = [
-  [0.3, 0.0, 0.06, 1],
-  [0.98, 0.0, 0.46, 0.5],
-  [1.17, 0.0, 0.46, 0.5],
-  [1.33, 0.0, -0.5, 0.5],
-  [1.42, 0.0, -0.5, 0.5],
-  [1.58, 0.0, 0.46, 0.5],
-  [1.67, 0.0, 0.46, 0.5],
+  [0.1, 0.0, 0.06, 1],
+  [0.7, 0.0, 0.46, 0.62],
+  [0.98, 0.0, 0.46, 0.62],
+  [1.17, 0.0, 0.46, 0.62],
+  [1.33, 0.0, -0.5, 0.62],
+  [1.42, 0.0, -0.5, 0.62],
+  [1.58, 0.0, 0.46, 0.62],
+  [1.67, 0.0, 0.46, 0.62],
   [1.8, 0.0, 0.5, 0.42],
   [2.12, 0.0, 0.7, 0.1],
 ];
@@ -327,6 +329,8 @@ export class StageScene {
   camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
   s = 0;
   bgEl: HTMLElement | null = null;
+  /** where the hero headline's O sits (x, y in -1..1, h as a share of the screen height) */
+  slot = { x: 0, y: 0, h: 0 };
   onFirstFrame?: () => void;
   private small: boolean;
   private reduced: boolean;
@@ -418,7 +422,7 @@ export class StageScene {
     this.valley.add(vpts);
     this.scene.add(this.valley);
 
-    // the hero's creature: a whole glass plant that moves like the Noomo jellyfish
+    // the hero's creature: one big glass fan leaf (the logo's mark) that moves like the Noomo jellyfish
     this.jelly = createLeaf(small);
     this.scene.add(this.jelly.group);
 
@@ -551,19 +555,37 @@ export class StageScene {
     this.camera.position.y = this.pointer.y * 0.15;
     this.camera.lookAt(0, 0, 0);
 
-    // ---- 0. the glass plant; its glow hands its light to the gold orb ----
-    // it stays through the manifesto's statements, then fades as its light becomes the orb
-    const jf = 1 - sm(1.86, 2.1, s);
-    const [jx, jy, jr] = track(tall ? PLANT_TALL : PLANT_WIDE, s);
-    const j = this.at(jx + Math.sin(t * 0.21) * 0.03 + this.pointer.x * 0.05, jy + Math.sin(t * 0.33) * 0.025, 0);
+    // ---- 0. the glass fan leaf; its glow hands its light to the gold orb ----
+    // As the hero scrolls, it glides into the headline's O and shrinks to the letter's size; the page swaps
+    // in the logo's leaf there (C-leaf-SMOS) and holds; then the plant grows back out of the word and swims on
+    // through the manifesto's statements, and fades as its light becomes the orb.
+    const [tx, ty, tr] = track(tall ? PLANT_TALL : PLANT_WIDE, s);
+    const sl = this.slot;
+    const k = sl.h > 0 ? sm(0.1, 0.4, s) * (1 - sm(0.66, 0.92, s)) : 0;
+    const inWord = sm(0.36, 0.43, s) * (1 - sm(0.64, 0.7, s));
+    const jf = (1 - inWord) * (1 - sm(1.86, 2.1, s));
+    const free = 1 - k;
+    const j = this.at(tx + (Math.sin(t * 0.21) * 0.03 + this.pointer.x * 0.05) * free, ty + Math.sin(t * 0.33) * 0.025 * free, 0);
+    const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 1.55), 2.2);
+    j.p.y += pulse * 0.08 * free;
+    // the leaf's origin is its hub. Swimming free, it is lifted so the whole leaf is centred on its path.
+    // In the word it matches the logo mark exactly: the mark's box is 1.84 leaflet-lengths wide and its hub
+    // sits 0.31 of a leaflet below the box's centre.
+    const unit = (sl.h * 2 * this.H) / 1.84;
+    const fit = unit / LEAF_TOP;
+    const swimSize = (tall ? 0.72 : 1.15) * tr;
+    const lift = 0.3 * LEAF_TOP * swimSize;
+    const jx = lerp(tx, sl.x, k);
+    const jy = lerp(ty, sl.y, k);
+    const pos = new THREE.Vector3(lerp(j.p.x, sl.x * this.W, k), lerp(j.p.y - lift, sl.y * this.H - 0.31 * unit, k), 0);
     // it leans into its swim: the faster it crosses the screen, the more it tilts
-    this.swim = lerp(this.swim, (j.p.x - this.jelly.group.position.x) * 4, 0.08);
-    this.jelly.group.position.copy(j.p);
-    this.jelly.group.position.y += Math.pow(0.5 + 0.5 * Math.sin(t * 1.55), 2.2) * 0.08;
-    this.jelly.group.rotation.z = Math.sin(t * 0.27) * 0.12 - this.pointer.x * 0.12 - clamp(this.swim, -0.35, 0.35);
-    // it turns slowly in 3D, never far enough to go edge-on
-    this.jelly.group.rotation.y = Math.sin(t * 0.22) * 0.4;
-    this.jelly.group.scale.setScalar((tall ? 0.85 : 1.25) * jr);
+    this.swim = lerp(this.swim, (pos.x - this.jelly.group.position.x) * 4, 0.08);
+    this.jelly.group.position.copy(pos);
+    this.jelly.group.rotation.z = (Math.sin(t * 0.27) * 0.12 - this.pointer.x * 0.12) * free - clamp(this.swim, -0.35, 0.35);
+    // it turns slowly in 3D, never far enough to go edge-on, and faces front as it settles into the word
+    this.jelly.group.rotation.y = Math.sin(t * 0.22) * 0.4 * free;
+    this.jelly.group.rotation.x = -0.25 * free;
+    this.jelly.group.scale.setScalar(Math.max(0.0001, lerp(swimSize, fit, k)));
     this.jelly.update(t, jf);
 
     // ---- the gold light ----

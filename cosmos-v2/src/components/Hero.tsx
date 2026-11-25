@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { stage } from "@/lib/stage";
+import { LeafMark } from "./LeafMark";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,11 +26,17 @@ const CENTRES = [
   [84, 74],
   [52, 90],
 ];
+// the logo's leaf takes the first O's place: its centre sits this far down the letter's box, sized like the Wordmark
+const SLOT = 1;
+const LEAF_TOP = 0.5;
+const LEAF_EM = 0.9;
 
 /**
- * The first screen (reference: Noomo Labs): a whole glass plant that moves like the jellyfish (in the shared scene, drawn in front of this)
- * swims through a huge COSMOS. Scrolling shatters the word into shards while the plant's glow
- * draws into the orb that carries the rest of the page. "Click and hold" glides you on.
+ * The first screen (reference: Noomo Labs): one big glass fan leaf (the logo's mark) that moves like the jellyfish (in the shared
+ * scene, drawn in front of this) swims through a huge COSMOS. As you scroll it glides into the first O and
+ * becomes the logo's leaf, so the headline reads as the logo (C, leaf, SMOS) for a moment. Then the leaf lets
+ * go, the letters drift apart in shards and the plant grows back out of the word and swims on into the
+ * manifesto. "Click and hold" glides you on.
  */
 export function Hero() {
   const section = useRef<HTMLElement>(null);
@@ -40,22 +47,56 @@ export function Hero() {
     if (!el) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: reduced ? true : 0.8 } });
+      // timeline positions are shares of the hero's scroll (the scene's plant follows the same 0..1)
+      const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: reduced ? true : 0.5 } });
+      tl.to({}, { duration: 1 }, 0);
+      tl.to(".hero-ui", { opacity: 0, y: 30, duration: 0.2 }, 0);
       if (!reduced) {
-        tl.set(".shard", { opacity: 1 }, 0.001).set(".whole", { opacity: 0 }, 0.001);
+        // the O makes room as the plant arrives, and the logo's leaf blooms in its place
+        tl.to(`.whole[data-letter="${SLOT}"]`, { opacity: 0, scale: 0.7, filter: "blur(4px)", duration: 0.1, ease: "power2.in" }, 0.3);
+        tl.fromTo(".logo-leaf", { opacity: 0, scale: 0.5, rotation: -20 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.1, ease: "back.out(1.6)" }, 0.36);
+        // the logo holds; then the leaf lets go and the letters drift apart as the plant grows back out
+        tl.to(".logo-leaf", { opacity: 0, scale: 1.8, filter: "blur(6px)", duration: 0.08, ease: "power2.in" }, 0.64);
+        // the letters only break into shards now, so the logo holds with clean, whole letters
+        tl.set(`.shard:not([data-letter="${SLOT}"])`, { opacity: 1 }, 0.655).set(`.whole:not([data-letter="${SLOT}"])`, { opacity: 0 }, 0.655);
         gsap.utils.toArray<HTMLElement>(".shard").forEach((s) => {
           const li = Number(s.dataset.letter);
+          if (li === SLOT) return;
           const si = Number(s.dataset.shard);
           const [cx, cy] = CENTRES[si];
           const dirX = (cx - 50) / 50 + (li - 2.5) * 0.35;
           const dirY = (cy - 50) / 50 - 0.2;
           const r = Math.sin(li * 12.9 + si * 78.2) * 0.5 + 0.5;
-          tl.to(s, { xPercent: dirX * (60 + r * 120), yPercent: dirY * (70 + r * 140) - 30 * r, rotation: (r - 0.5) * 70, opacity: 0, filter: "blur(2px)", ease: "power2.in", duration: 1 }, 0.05 + r * 0.25);
+          tl.to(s, { xPercent: dirX * (60 + r * 120), yPercent: dirY * (70 + r * 140) - 30 * r, rotation: (r - 0.5) * 70, opacity: 0, filter: "blur(2px)", ease: "power2.in", duration: 0.22 }, 0.66 + r * 0.1);
         });
-      } else tl.to(".word", { opacity: 0, duration: 1 }, 0);
-      tl.to(".hero-ui", { opacity: 0, y: 30, duration: 0.4 }, 0);
+      } else {
+        // reduced motion: the headline reads as the logo from the start, then fades
+        tl.set(`.whole[data-letter="${SLOT}"]`, { opacity: 0 }, 0).set(".logo-leaf", { opacity: 1 }, 0);
+        tl.to(".word", { opacity: 0, duration: 0.4 }, 0.5);
+      }
     }, el);
     return () => ctx.revert();
+  }, []);
+
+  // tell the scene where the O sits on screen (while the hero is pinned), so the plant lands exactly on it
+  useEffect(() => {
+    const el = section.current;
+    const slot = el?.querySelector<HTMLElement>(`[data-slot]`);
+    const pin = el?.querySelector<HTMLElement>(".hero-pin");
+    if (!slot || !pin) return;
+    const measure = () => {
+      const r = slot.getBoundingClientRect();
+      const p = pin.getBoundingClientRect();
+      const size = parseFloat(getComputedStyle(slot).fontSize) * LEAF_EM;
+      const cx = r.left + r.width / 2;
+      const cy = r.top - p.top + r.height * LEAF_TOP;
+      stage.set({ slot: { x: (cx / window.innerWidth) * 2 - 1, y: -((cy / window.innerHeight) * 2 - 1), h: size / window.innerHeight } });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(pin);
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
   }, []);
 
   // click and hold: fill the bar, then glide to the next section
@@ -95,17 +136,27 @@ export function Hero() {
 
   return (
     <section ref={section} data-stage="0" className="relative h-[220vh]" aria-label="Cosmos">
-      {/* below the shared canvas, so the plant swims in front of the word */}
-      <div className="sticky top-0 h-svh select-none overflow-hidden">
+      {/* below the shared canvas, so the leaf swims in front of the word */}
+      <div className="hero-pin sticky top-0 h-svh select-none overflow-hidden">
         <h1 className="word mega absolute inset-x-0 top-1/2 flex -translate-y-[55%] justify-center text-[18.5vw] text-star sm:text-[19vw]" aria-label="Cosmos">
           {WORD.split("").map((ch, li) => (
-            <span key={li} className="relative inline-block" aria-hidden>
-              <span className="whole">{ch}</span>
+            <span key={li} className="relative inline-block" aria-hidden data-slot={li === SLOT ? "" : undefined}>
+              <span className="whole inline-block" data-letter={li}>
+                {ch}
+              </span>
               {SHARDS.map((poly, si) => (
                 <span key={si} data-letter={li} data-shard={si} className="shard absolute inset-0 opacity-0 will-change-transform" style={{ clipPath: `polygon(${poly})` }}>
                   {ch}
                 </span>
               ))}
+              {li === SLOT && (
+                <span
+                  className="logo-leaf pointer-events-none absolute left-1/2 opacity-0 [filter:drop-shadow(0_0_0.06em_rgb(159_198_87/0.55))]"
+                  style={{ top: `${LEAF_TOP * 100}%`, width: `${LEAF_EM}em`, height: `${LEAF_EM}em`, marginLeft: `${-LEAF_EM / 2}em`, marginTop: `${-LEAF_EM / 2}em` }}
+                >
+                  <LeafMark className="h-full w-full" />
+                </span>
+              )}
             </span>
           ))}
         </h1>

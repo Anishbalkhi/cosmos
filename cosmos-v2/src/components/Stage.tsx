@@ -52,6 +52,7 @@ export function Stage() {
       const goal = target();
       current += (goal - current) * (reduced ? 1 : 0.14);
       if (Math.abs(goal - current) < 0.0005) current = goal;
+      scene.slot = stage.get().slot;
       if (scene.s !== current) {
         scene.s = current;
         scene.redraw();
@@ -79,7 +80,7 @@ export function Stage() {
     };
   }, []);
 
-  // layers: the glow (CSS) at the back, the hero headline above it, then this canvas (so the jellyfish swims
+  // layers: the glow (CSS) at the back, the hero headline above it, then this canvas (so the plant swims
   // in front of the headline), then every other section's text above the canvas
   return (
     <>

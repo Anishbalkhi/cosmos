@@ -32,7 +32,7 @@ function useChapter(ref: React.RefObject<HTMLElement | null>, onProgress?: (p: n
 
 /**
  * 2. Manifesto, "grown under the stars": statement screens in the Noomo Labs manner. Each statement takes
- * the screen on one side while the glass plant from the hero swims to the other (the shared scene moves it;
+ * the screen on one side while the glass fan leaf from the hero swims to the other (the shared scene moves it;
  * on phones it sits above or below), over the valley of star-shaped botanicals (Fernhollow).
  */
 const STATEMENTS: { line: string; side: "left" | "right" }[] = [
