@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "cosmos-cannabis", "run", "dev", "--", "--port", "3210"],
       "port": 3210
+    },
+    {
+      "name": "cosmos-v2",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "cosmos-v2", "run", "dev"],
+      "port": 3310
     }
   ]
 }

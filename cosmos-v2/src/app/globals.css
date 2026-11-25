@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/* Cosmos v2 (see the project brief): a deep night sky, light as the accent. Brand colours live here only. */
+@theme {
+  --color-space: #050816;
+  --color-space-2: #080b1a;
+  --color-star: #f5f5f0;
+  --color-dust: #c8c8c2;
+  --color-line: rgb(245 245 240 / 0.14);
+  --color-flare: #e8b86d;   /* brand accent: gold by default (orange #ff7a2e is the alternative) */
+  --color-flare-soft: #f3d9a8;
+  --color-leaf: #9fc657;    /* logo green: used only in the logo */
+  --color-signal: #df0000;  /* the live site's red accent, for small labels only */
+  --color-nebula: #8fb7ff;
+  --color-iris: #b79cff;
+  --ease-cosmic: cubic-bezier(0.22, 1, 0.36, 1);
+  /* gold accent, navy and off-white sky (project brief + cosmoscannabis.in) */
+}
+
+@layer base {
+  html {
+    background: var(--color-space);
+    color-scheme: dark;
+  }
+  body {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    background: var(--color-space);
+    color: var(--color-star);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-flare);
+    color: var(--color-space);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-flare);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* the logo's face: Montserrat. Display in light, labels in wide caps */
+  .display {
+    font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+  .label {
+    font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  /* the huge hero word: Montserrat at its heaviest, tight */
+  .mega {
+    font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.86;
+    text-transform: uppercase;
+  }
+  .glass {
+    background: rgb(20 22 38 / 0.42);
+    border: 1px solid rgb(243 238 230 / 0.14);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  }
+}
+
+/* ---------- Loading bar: CSS from the first paint (stays smooth while the page sets up) ---------- */
+@keyframes load-mover { from { transform: translateX(0); } to { transform: translateX(var(--to, 90%)); } }
+@keyframes load-ball { from { transform: translate(0, -50%); } to { transform: translate(calc(var(--to, 90%) * -1), -50%); } }
+.ld-mover { animation: load-mover 1.8s cubic-bezier(0.33, 1, 0.68, 1) 0.15s both; will-change: transform; }
+.ld-ball { animation: load-ball 1.8s cubic-bezier(0.33, 1, 0.68, 1) 0.15s both; will-change: transform; }
+[data-done] .ld-mover { --to: 100%; animation: load-mover-end 0.5s cubic-bezier(0.45, 0, 0.55, 1) both; }
+[data-done] .ld-ball { animation: load-ball-end 0.5s cubic-bezier(0.45, 0, 0.55, 1) both; }
+@keyframes load-mover-end { from { transform: translateX(90%); } to { transform: translateX(100%); } }
+@keyframes load-ball-end { from { transform: translate(-90%, -50%); } to { transform: translate(-100%, -50%); } }
+
+/* the START orb's breathing glow */
+@keyframes orb-breathe {
+  0%, 100% { box-shadow: 0 0 40px 6px rgb(232 184 109 / 0.35), 0 0 120px 30px rgb(143 183 255 / 0.18); }
+  50% { box-shadow: 0 0 60px 12px rgb(232 184 109 / 0.5), 0 0 160px 50px rgb(143 183 255 / 0.28); }
+}
+.orb-breathe { animation: orb-breathe 3.2s ease-in-out infinite; }
+
+/* fog layers drifting (Mossline technique) */
+@keyframes fog-drift { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, 0, 0); } }
+.fog { animation: fog-drift var(--d, 40s) ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-mover, .ld-ball, .orb-breathe, .fog { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+}
