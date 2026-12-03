@@ -1,15 +1,21 @@
 @import "tailwindcss";
 
-/* Cosmos v2 (see the project brief): a deep night sky, light as the accent. Brand colours live here only. */
+/* landscape screens wide enough for copy beside the 3D (the scene switches its own layout at the same shape) */
+@custom-variant wide (@media (min-width: 640px) and (min-aspect-ratio: 85/100));
+
+/* Cosmos v2: black and white, with the brand's orange (and the leaf's green) kept to about a tenth of the site
+   (the user's direction, 2 Dec 2026). Brand colours live here only. */
 @theme {
-  --color-space: #050816;
-  --color-space-2: #080b1a;
+  --color-space: #050505;
+  --color-space-2: #0b0b0b;
   --color-star: #f5f5f0;
-  --color-dust: #c8c8c2;
+  --color-dust: #b9b9b4;
   --color-line: rgb(245 245 240 / 0.14);
-  --color-flare: #e8b86d;   /* brand accent: gold by default (orange #ff7a2e is the alternative) */
-  --color-flare-soft: #f3d9a8;
-  --color-leaf: #9fc657;    /* logo green: used only in the logo */
+  --color-flare: #9fc657;   /* the accent: the logo's green (orange until 3 Dec 2026) */
+  --color-flare-soft: #cfe3a0;
+  --color-ember: #9fc657;   /* the logo's green (it replaced the orange at the user's ask, 3 Dec 2026): accents, bars, buttons */
+  --color-ember-soft: #cfe3a0;
+  --color-leaf: #9fc657;    /* logo green: the logo's leaf only */
   --color-signal: #df0000;  /* the live site's red accent, for small labels only */
   --color-nebula: #8fb7ff;
   --color-iris: #b79cff;
@@ -24,7 +30,8 @@
   }
   body {
     font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-    background: var(--color-space);
+    /* see-through, so the site-wide night sky (SpaceSky) shows behind every section; html keeps the near-black */
+    background: transparent;
     color: var(--color-star);
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
@@ -34,12 +41,19 @@
     color: var(--color-space);
   }
   :focus-visible {
-    outline: 2px solid var(--color-flare);
+    outline: 2px solid var(--color-star);
     outline-offset: 3px;
   }
 }
 
 @layer components {
+  /* soft orange deepening into the brand's orange, for a few highlighted words (prices) */
+  .text-sunrise {
+    background: linear-gradient(90deg, var(--color-ember-soft), var(--color-ember));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
   /* the logo's face: Montserrat. Display in light, labels in wide caps */
   .display {
     font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
@@ -62,6 +76,38 @@
     line-height: 0.86;
     text-transform: uppercase;
   }
+  /* liquid glass (Digital Experiences reference): a near-clear pane, blurred backdrop, and a bright edge that
+     fades out down the sides, so it reads as a lens rather than a box */
+  .liquid-glass,
+  .liquid-glass-strong {
+    position: relative;
+    background: rgb(255 255 255 / 0.02);
+    background-blend-mode: luminosity;
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.1);
+  }
+  .liquid-glass {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .liquid-glass-strong {
+    background: rgb(255 255 255 / 0.04);
+    backdrop-filter: blur(40px) saturate(1.2);
+    -webkit-backdrop-filter: blur(40px) saturate(1.2);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.16);
+  }
+  .liquid-glass::before,
+  .liquid-glass-strong::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.2px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0.12) 22%, transparent 42%, transparent 58%, rgb(159 198 87 / 0.12) 80%, rgb(159 198 87 / 0.28) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
+    pointer-events: none;
+  }
   .glass {
     background: rgb(20 22 38 / 0.42);
     border: 1px solid rgb(243 238 230 / 0.14);
@@ -70,15 +116,103 @@
   }
 }
 
-/* ---------- Loading bar: CSS from the first paint (stays smooth while the page sets up) ---------- */
-@keyframes load-mover { from { transform: translateX(0); } to { transform: translateX(var(--to, 90%)); } }
-@keyframes load-ball { from { transform: translate(0, -50%); } to { transform: translate(calc(var(--to, 90%) * -1), -50%); } }
-.ld-mover { animation: load-mover 1.8s cubic-bezier(0.33, 1, 0.68, 1) 0.15s both; will-change: transform; }
-.ld-ball { animation: load-ball 1.8s cubic-bezier(0.33, 1, 0.68, 1) 0.15s both; will-change: transform; }
-[data-done] .ld-mover { --to: 100%; animation: load-mover-end 0.5s cubic-bezier(0.45, 0, 0.55, 1) both; }
-[data-done] .ld-ball { animation: load-ball-end 0.5s cubic-bezier(0.45, 0, 0.55, 1) both; }
-@keyframes load-mover-end { from { transform: translateX(90%); } to { transform: translateX(100%); } }
-@keyframes load-ball-end { from { transform: translate(-90%, -50%); } to { transform: translate(-100%, -50%); } }
+/* ---------- Loading: faint stars twinkling behind ---------- */
+/* the glass pill's fill: a gradient of soft white and the brand's orange, flowing through, with a shimmer sweeping
+   across (it was the logo's green until the client chose orange as the brand colour, Dec 2026) */
+@keyframes ld-flow { to { background-position: -200% 0; } }
+.ld-fill {
+  background: linear-gradient(90deg, #f5f5f0, #d7e8b5 25%, #9fc657 50%, #d7e8b5 75%, #f5f5f0);
+  background-size: 200% 100%;
+  animation: ld-flow 4s linear infinite;
+}
+/* the fill's head: a soft white-orange glow riding its front edge, like a comet */
+.ld-fill::after {
+  content: "";
+  position: absolute;
+  right: -0.35em;
+  top: 50%;
+  height: 260%;
+  max-height: 3.5rem;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgb(215 232 181 / 0.85) 26%, rgb(159 198 87 / 0.25) 50%, transparent 70%);
+  pointer-events: none;
+}
+@keyframes ld-shine { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
+.ld-shine { overflow: hidden; border-radius: inherit; }
+.ld-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  animation: ld-shine 1.8s ease-in-out infinite;
+}
+/* the loader's orbit (Intro.tsx): a slow turn, a glowing head, a flare when full */
+@keyframes ld-spin { to { transform: rotate(360deg); } }
+.ld-spin { animation: ld-spin 48s linear infinite; }
+.ld-head { box-shadow: 0 0 8px 2px rgb(159 198 87 / 0.85), 0 0 24px 7px rgb(159 198 87 / 0.32); }
+@keyframes ld-breathe { 50% { transform: scale(1.04); filter: drop-shadow(0 0 14px rgb(159 198 87 / 0.45)); } }
+.ld-leaf { filter: drop-shadow(0 0 6px rgb(159 198 87 / 0.25)); animation: ld-breathe 3.2s ease-in-out infinite; transition: opacity 0.3s; }
+.ld-orbit .ld-arc { transition: stroke-dasharray 0.12s linear; }
+.ld-orbit { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s; }
+.ld-orbit.is-full { transform: scale(1.04); filter: drop-shadow(0 0 18px rgb(159 198 87 / 0.35)); }
+@keyframes ld-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.85; } }
+.ld-stars {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 27% 64%, #f3d9a8, transparent),
+    radial-gradient(1.5px 1.5px at 41% 12%, #fff, transparent), radial-gradient(1px 1px at 58% 82%, #cfd8ff, transparent),
+    radial-gradient(1px 1px at 73% 28%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 58%, #f3d9a8, transparent),
+    radial-gradient(1px 1px at 6% 76%, #cfd8ff, transparent), radial-gradient(1px 1px at 94% 12%, #fff, transparent);
+  animation: ld-twinkle 3.4s ease-in-out infinite;
+}
+.ld-stars-2 {
+  background-image:
+    radial-gradient(1px 1px at 19% 42%, #fff, transparent), radial-gradient(1px 1px at 34% 90%, #fff, transparent),
+    radial-gradient(1px 1px at 49% 36%, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 66% 8%, #fff, transparent),
+    radial-gradient(1px 1px at 81% 86%, #f3d9a8, transparent), radial-gradient(1px 1px at 97% 40%, #fff, transparent),
+    radial-gradient(1px 1px at 3% 30%, #fff, transparent);
+  animation-delay: -1.7s;
+  animation-duration: 4.2s;
+}
+
+/* the age question rising into the bar's place */
+@keyframes gate-in { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.gate-in { animation: gate-in 0.7s var(--ease-cosmic) both; }
+@media (prefers-reduced-motion: reduce) { .gate-in { animation: none; } }
+/* the age check's entrance (motionsites' "AI Runtime"): each part rises in from a blur, one after another (--d);
+   "backwards" lets go once it has played, so the way in can fade it out again */
+@keyframes reveal { from { opacity: 0; transform: translateY(22px) scale(0.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.reveal { animation: reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
+/* and its planet rises behind the card */
+@keyframes planet-rise { from { opacity: 0; transform: translateY(18vh); } to { opacity: 1; transform: none; } }
+.planet-rise { animation: planet-rise 1.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .reveal, .planet-rise { animation: none; } }
+/* the age check's misty glass (the client's request, 1 Dec 2026): heavier frost than the site's glass, a milky
+   wash that is thicker at the bottom, and a fine bright edge */
+.misty-glass {
+  position: relative;
+  background:
+    radial-gradient(120% 80% at 50% 110%, rgb(235 238 255 / 0.2), transparent 60%),
+    linear-gradient(170deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04) 55%, rgb(255 255 255 / 0.09));
+  backdrop-filter: blur(26px) saturate(1.15) brightness(1.05);
+  -webkit-backdrop-filter: blur(26px) saturate(1.15) brightness(1.05);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 30px 80px rgb(0 0 0 / 0.45);
+}
+/* mist drifting slowly across the horizon */
+@keyframes mist-drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+.mist {
+  background: radial-gradient(50% 50% at 30% 50%, rgb(210 215 240 / 0.16), transparent 70%), radial-gradient(45% 50% at 72% 55%, rgb(210 215 240 / 0.12), transparent 70%);
+  filter: blur(18px);
+  animation: mist-drift 14s ease-in-out infinite alternate;
+}
+.mist-2 { animation-duration: 19s; animation-direction: alternate-reverse; opacity: 0.8; }
+/* the microdosing section's parts rise in as they reach the screen */
+.md-up { opacity: 0; transform: translateY(24px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.md-up.md-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .md-up { opacity: 1; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mist { animation: none; } }
 
 /* the START orb's breathing glow */
 @keyframes orb-breathe {
@@ -87,10 +221,106 @@
 }
 .orb-breathe { animation: orb-breathe 3.2s ease-in-out infinite; }
 
+/* a slim scrollbar in the night sky's colours */
+html { scrollbar-width: thin; scrollbar-color: rgb(245 245 240 / 0.22) transparent; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(245 245 240 / 0.22); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(245 245 240 / 0.38); }
+
+/* software graphics (no graphics card): live backdrop blur and the animated background glow are what make the
+   page crawl there, so glass panels become plain translucent ones and the glow a still gradient */
+
+/* the still fallback leaf (no WebGL): a slow float and sway */
+/* the contact headline's typing cursor */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.animate-blink { animation: blink 1s step-end infinite; }
+/* the header over the white contact page: its light words turn dark */
+.on-light [class*="text-star"] { color: #0b0b0b; transition: color 0.4s; }
+.on-light .bg-star { background: #0b0b0b; }
+.on-light .liquid-glass { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+
+@keyframes leaf-float { from { transform: translateY(-1.5%) rotate(-3deg); } to { transform: translateY(1.5%) rotate(3deg); } }
+.leaf-float { animation: leaf-float 4.5s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .leaf-float { animation: none; } }
+
+/* a glass card rising into place (the range's metric cards, staggered by an inline delay) */
+@keyframes card-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.card-rise { animation: card-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* a hotspot's ping (Mossline) */
+@keyframes hot-ping { 0% { box-shadow: 0 0 0 0 rgb(232 184 109 / 0.55); } 70% { box-shadow: 0 0 0 14px rgb(232 184 109 / 0); } 100% { box-shadow: 0 0 0 0 rgb(232 184 109 / 0); } }
+.hot-ping { animation: hot-ping 2.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .card-rise, .hot-ping { animation: none; } }
+
+/* the science scan frame's bar of light, sweeping up and down the specimen (DotDNA) */
+@keyframes scan-sweep { from { top: 6%; } to { top: 94%; } }
+.scan-bar { top: 6%; animation: scan-sweep 4.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .scan-bar { animation: none; top: 50%; } }
+
+/* numbers: the scan arc turning around the tested ring */
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+.ring-spin { transform-box: view-box; transform-origin: 50% 50%; animation: ring-spin 6s linear infinite; }
+
+/* journal: the cards stand on a curve around you and swing into place (DotDNA's floating panels) */
+.journal-card { transition: transform 0.9s var(--ease-cosmic), opacity 0.9s ease; }
+.journal-card[data-shown="false"] { transform: translateY(24px); }
+@media (min-width: 768px) and (min-aspect-ratio: 85/100) {
+  .journal-card { transform: rotateY(calc(var(--base) + var(--ry, 0deg))) rotateX(var(--rx, 0deg)) translateZ(var(--z)); }
+  .journal-card[data-shown="false"] { transform: rotateY(var(--swing)) translateZ(-260px); }
+  .journal-card[data-shown="true"]:hover { transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)) translateZ(70px); transition-duration: 0.5s; }
+}
+@keyframes star-drift { to { transform: translate3d(-6%, 4%, 0); } }
+.star-drift { animation: star-drift 40s linear infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .ring-spin, .star-drift { animation: none; } .journal-card { transition: opacity 0.4s; } }
+
 /* fog layers drifting (Mossline technique) */
 @keyframes fog-drift { from { transform: translate3d(-6%, 0, 0); } to { transform: translate3d(6%, 0, 0); } }
 .fog { animation: fog-drift var(--d, 40s) ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-mover, .ld-ball, .orb-breathe, .fog { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+  .ld-stars, .ld-fill, .ld-shine::after, .orb-breathe, .fog, .ld-spin, .ld-leaf { animation: none !important; }
 }
+
+/* The Art of Microdosing's pictures (EduVisual.tsx): each part builds in, staggered by --i, once its screen is in
+   (Chapters.tsx sets .is-in), and resets when the screen leaves so it builds again next time */
+.ev-pop, .ev-drop, .ev-rise, .ev-grow, .ev-fade, .ev-ring { transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--i, 0) * 130ms + 80ms); }
+svg .ev-pop, svg .ev-fade { transform-box: fill-box; transform-origin: center; }
+.ev-pop { opacity: 0; transform: translateY(10px) scale(0.96); }
+.ev-drop { opacity: 0; transform: translateY(-16px); }
+.ev-rise { transform: scaleY(0.08); opacity: 0.4; }
+.ev-grow { transform: scale(0); }
+.ev-fade, .ev-ring { opacity: 0; }
+.ev-draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s; }
+.is-in .ev-pop, .is-in .ev-drop, .is-in .ev-rise, .is-in .ev-grow { opacity: 1; transform: none; }
+.is-in .ev-fade { opacity: 1; }
+.is-in .ev-draw { stroke-dashoffset: 0; }
+.is-in .ev-ring { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-pop, .ev-drop, .ev-rise, .ev-grow, .ev-fade, .ev-ring { opacity: 1; transform: none; transition: none; }
+  .ev-draw { stroke-dashoffset: 0; transition: none; }
+}
+
+/* the pictures' own motion (EduVisual.tsx): the hourglass runs, the lifted gummy bobs, two stars twinkle */
+.is-in .ev-sand-top { animation: ev-top 7s linear infinite; }
+.is-in .ev-sand-bot { animation: ev-bot 7s linear infinite; }
+.is-in .ev-bob { animation: ev-bob 3.2s ease-in-out infinite; }
+.is-in .ev-twinkle { animation: ev-tw 2.6s ease-in-out calc(var(--i, 0) * 0.3s) infinite; }
+.ev-sand-top, .ev-sand-bot, .ev-twinkle, .ev-bob { transform-box: fill-box; }
+.ev-sand-top { transform-origin: 50% 100%; }
+.ev-sand-bot { transform-origin: 50% 100%; transform: scaleY(0.35); }
+.ev-twinkle { transform-origin: center; }
+@keyframes ev-top { from { transform: scaleY(1); } 92% { transform: scaleY(0.12); } to { transform: scaleY(1); } }
+@keyframes ev-bot { from { transform: scaleY(0.35); } 92% { transform: scaleY(1); } to { transform: scaleY(0.35); } }
+@keyframes ev-bob { 50% { transform: translateY(-3px) rotate(4deg); } }
+@keyframes ev-tw { 50% { opacity: 0.25; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .is-in .ev-sand-top, .is-in .ev-sand-bot, .is-in .ev-bob, .is-in .ev-twinkle { animation: none; }
+}
+/* the hourglass's falling grains */
+.is-in .ev-grain { animation: ev-grain 1.4s linear calc(var(--i, 0) * 0.35s) infinite; }
+.ev-grain { opacity: 0; }
+@keyframes ev-grain { from { transform: translateY(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .is-in .ev-grain { animation: none; } }

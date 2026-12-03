@@ -95,6 +95,61 @@ function moon(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
   g.fill();
 }
 
+// a band of tumbling rocks crossing the window
+function asteroids(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const band = g.createLinearGradient(cx - r, cy + r * 0.5, cx + r, cy - r * 0.5);
+  band.addColorStop(0, "rgba(255,140,60,0)");
+  band.addColorStop(0.5, "rgba(255,150,70,0.25)");
+  band.addColorStop(1, "rgba(255,140,60,0)");
+  g.fillStyle = band;
+  g.fillRect(cx - r * 1.4, cy - r * 1.4, r * 2.8, r * 2.8);
+  let seed = 17;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 34; i++) {
+    const t = rnd() * 2 - 1;
+    const x = cx + t * r * 1.3;
+    const y = cy - t * r * 0.55 + (rnd() - 0.5) * r * 0.5;
+    const s = r * (0.04 + rnd() * rnd() * 0.22);
+    const rock = g.createRadialGradient(x - s * 0.4, y - s * 0.4, s * 0.1, x, y, s);
+    rock.addColorStop(0, "#d9c3a5");
+    rock.addColorStop(1, "#5a4636");
+    g.fillStyle = rock;
+    g.beginPath();
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2;
+      const rr = s * (0.75 + rnd() * 0.35);
+      if (k) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      else g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath();
+    g.fill();
+  }
+}
+
+// a calm, earthy planet at rest under a soft warm halo
+function calm(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  const halo = g.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 1.3);
+  halo.addColorStop(0, "rgba(255,220,150,0.45)");
+  halo.addColorStop(1, "rgba(255,220,150,0)");
+  g.fillStyle = halo;
+  g.fillRect(cx - r * 1.4, cy - r * 1.4, r * 2.8, r * 2.8);
+  const pl = g.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r * 0.62);
+  pl.addColorStop(0, "#e8dca0");
+  pl.addColorStop(0.6, "#8a8c46");
+  pl.addColorStop(1, "#3f4420");
+  g.fillStyle = pl;
+  g.beginPath();
+  g.arc(cx, cy, r * 0.6, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "rgba(255,240,200,0.55)";
+  g.lineWidth = r * 0.025;
+  for (const k of [0.78, 0.92]) {
+    g.beginPath();
+    g.arc(cx, cy, r * k, 0, Math.PI * 2);
+    g.stroke();
+  }
+}
+
 export function pouchLabel(p: Product): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = W;
@@ -106,11 +161,17 @@ export function pouchLabel(p: Product): THREE.CanvasTexture {
   bg.addColorStop(1, p.color);
   g.fillStyle = bg;
   g.fillRect(0, 0, W, H);
-  // heat seal
-  g.fillStyle = "rgba(0,0,0,0.14)";
-  g.fillRect(0, 0, W, 54);
-  g.fillStyle = "rgba(255,255,255,0.14)";
-  for (let x = 4; x < W; x += 7) g.fillRect(x, 8, 2, 38);
+  // the crimped heat seal across the top (the pouch's flat top band) and a tear notch at its left
+  g.fillStyle = "rgba(0,0,0,0.16)";
+  g.fillRect(0, 0, W, 62);
+  g.fillStyle = "rgba(255,255,255,0.16)";
+  for (let x = 4; x < W; x += 6) g.fillRect(x, 10, 2, 42);
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.beginPath();
+  g.moveTo(0, 70);
+  g.lineTo(16, 78);
+  g.lineTo(0, 86);
+  g.fill();
   // name of the house (plain letters: the leaf mark stays off the label)
   g.fillStyle = "#0a0912";
   g.textAlign = "center";
@@ -138,7 +199,9 @@ export function pouchLabel(p: Product): THREE.CanvasTexture {
     g.fillRect(cx - r + a * r * 2, cy - r + b * r * 2, 1.6, 1.6);
   }
   if (p.slug === "event-horizon") blackHole(g, cx, cy, r * 0.72);
-  else if (p.slug === "nirvana") elevator(g, cx, cy, r * 0.72);
+  else if (p.slug === "space-elevator") elevator(g, cx, cy, r * 0.72);
+  else if (p.slug === "asteroid-belt") asteroids(g, cx, cy, r * 0.85);
+  else if (p.slug === "nirvana-bites") calm(g, cx, cy, r * 0.85);
   else moon(g, cx, cy, r * 0.9);
   g.restore();
   g.strokeStyle = "#0a0912";
@@ -156,11 +219,21 @@ export function pouchLabel(p: Product): THREE.CanvasTexture {
     g.font = `800 ${size}px Montserrat, sans-serif`;
   }
   g.fillText(short, W / 2, 540);
-  g.font = "600 20px Montserrat, sans-serif";
-  g.letterSpacing = "4px";
-  g.fillText(`FOR ${p.need.toUpperCase()} · ${p.count} GUMMIES · ${p.mg} MG`, W / 2, 584);
+  // the facts line shrinks until it fits inside the label with a margin
+  const facts = p.strength ? `${p.kind.toUpperCase()} · STRENGTH ${p.strength} OF 4` : `${p.kind.toUpperCase()} · DRIED FRUIT AND LEAF`;
+  let fs = 20;
+  let ls = 4;
+  g.font = `600 ${fs}px Montserrat, sans-serif`;
+  g.letterSpacing = `${ls}px`;
+  while (g.measureText(facts).width > W - 90 && fs > 12) {
+    fs -= 1;
+    ls = Math.max(1.5, ls - 0.3);
+    g.font = `600 ${fs}px Montserrat, sans-serif`;
+    g.letterSpacing = `${ls}px`;
+  }
+  g.fillText(facts, W / 2, 584);
   g.font = "500 16px Montserrat, sans-serif";
-  g.fillText(`${p.flavour.toUpperCase()} · LAB TESTED`, W / 2, 618);
+  g.fillText(p.tagline.toUpperCase(), W / 2, 618);
   g.letterSpacing = "0px";
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

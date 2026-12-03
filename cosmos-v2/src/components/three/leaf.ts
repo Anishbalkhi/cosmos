@@ -67,6 +67,7 @@ void main(){
 const BLADE_FS = /* glsl */ `
 uniform float uTime;
 uniform float uFade;
+uniform float uGrain;
 uniform vec3 uLeaf;
 uniform vec3 uDeep;
 uniform vec3 uPale;
@@ -76,6 +77,8 @@ varying float vT;
 varying float vU;
 varying vec3 vView;
 void main(){
+  // grainy: only dots on a screen-space grid draw, growing until they join up (uGrain 1 = fine dots, 0 = solid)
+  if (uGrain > 0.001 && length(fract(gl_FragCoord.xy / 7.0) - 0.5) > mix(0.75, 0.22, uGrain)) discard;
   vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));
   vec3 v = normalize(-vView);
   if (dot(n, v) < 0.0) n = -n;
@@ -115,9 +118,11 @@ const STEM_FS = /* glsl */ `
 uniform vec3 uLeaf;
 uniform vec3 uDeep;
 uniform float uFade;
+uniform float uGrain;
 varying vec3 vN;
 varying vec3 vView;
 void main(){
+  if (uGrain > 0.001 && length(fract(gl_FragCoord.xy / 7.0) - 0.5) > mix(0.75, 0.22, uGrain)) discard;
   float f = pow(1.0 - abs(dot(normalize(vN), vView)), 1.5);
   vec3 col = mix(uDeep, uLeaf * 1.2, f);
   float a = (0.6 + 0.35 * f) * uFade;
@@ -181,12 +186,13 @@ function fanGeometry(small: boolean) {
   return g;
 }
 
-export type Creature = { group: THREE.Group; update: (t: number, fade: number) => void; dispose: () => void };
+export type Creature = { group: THREE.Group; update: (t: number, fade: number, grain?: number) => void; dispose: () => void };
 
 export function createLeaf(small: boolean): Creature {
   const group = new THREE.Group();
   const uTime = { value: 0 };
   const uFade = { value: 1 };
+  const uGrain = { value: 0 };
   const colours = {
     uLeaf: { value: new THREE.Color("#9fc657") },
     uDeep: { value: new THREE.Color(0.12, 0.26, 0.1) },
@@ -197,7 +203,7 @@ export function createLeaf(small: boolean): Creature {
 
   // the leaflets
   const fan = fanGeometry(small);
-  const bladeMat = new THREE.ShaderMaterial({ uniforms: { uTime, uFade, ...colours }, vertexShader: BLADE_VS, fragmentShader: BLADE_FS, side: THREE.DoubleSide, ...glass });
+  const bladeMat = new THREE.ShaderMaterial({ uniforms: { uTime, uFade, uGrain, ...colours }, vertexShader: BLADE_VS, fragmentShader: BLADE_FS, side: THREE.DoubleSide, ...glass });
   const blades = new THREE.Mesh(fan, bladeMat);
   blades.frustumCulled = false;
   group.add(blades);
@@ -221,7 +227,7 @@ export function createLeaf(small: boolean): Creature {
     }
     stalkGeo.computeVertexNormals();
   }
-  const stalkMat = new THREE.ShaderMaterial({ uniforms: { uFade, uLeaf: colours.uLeaf, uDeep: colours.uDeep }, vertexShader: STEM_VS, fragmentShader: STEM_FS, ...glass });
+  const stalkMat = new THREE.ShaderMaterial({ uniforms: { uFade, uGrain, uLeaf: colours.uLeaf, uDeep: colours.uDeep }, vertexShader: STEM_VS, fragmentShader: STEM_FS, ...glass });
   group.add(new THREE.Mesh(stalkGeo, stalkMat));
 
   // a soft light where the leaflets meet
@@ -233,9 +239,10 @@ export function createLeaf(small: boolean): Creature {
 
   return {
     group,
-    update(t, fade) {
+    update(t, fade, grain = 0) {
       uTime.value = t;
       uFade.value = fade;
+      uGrain.value = grain;
       group.visible = fade > 0.002;
       const beat = Math.pow(0.5 + 0.5 * Math.sin(t * 1.55), 2.2);
       glow.material.opacity = 0.3 * fade * (0.75 + 0.5 * beat);

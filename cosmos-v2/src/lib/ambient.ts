@@ -6,6 +6,8 @@
  */
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let tone: BiquadFilterNode | null = null;
+let on = false;
 
 function build() {
   if (ctx) return;
@@ -17,6 +19,7 @@ function build() {
   filter.type = "lowpass";
   filter.frequency.value = 620;
   filter.Q.value = 0.6;
+  tone = filter;
   filter.connect(master);
   master.connect(ctx.destination);
   for (const [f, g] of [
@@ -64,11 +67,21 @@ export const ambient = {
       o.stop(t + d);
     }
   },
-  set(on: boolean) {
+  set(next: boolean) {
+    on = next;
     if (on) build();
     if (!ctx || !master) return;
     if (on && ctx.state === "suspended") void ctx.resume();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.linearRampToValueAtTime(on ? 0.5 : 0, ctx.currentTime + 1.2);
+  },
+  /** muffle the pad (a lower filter, a little quieter) while the meadow's seeds are in the air */
+  muffle(m: boolean) {
+    if (!ctx || !master || !tone || !on) return;
+    const t = ctx.currentTime;
+    tone.frequency.cancelScheduledValues(t);
+    tone.frequency.setTargetAtTime(m ? 170 : 620, t, 0.35);
+    master.gain.cancelScheduledValues(t);
+    master.gain.setTargetAtTime(m ? 0.32 : 0.5, t, 0.35);
   },
 };

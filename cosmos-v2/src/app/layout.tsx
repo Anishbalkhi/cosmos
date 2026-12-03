@@ -6,11 +6,11 @@ const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Cosmos Cannabis Cure",
-  description: "Lab-tested sativa leaf gummies for rest, balance and focus. Made in Bangalore, under licence. For adults 18+.",
+  title: "Cosmos Cannabis",
+  description: "Sativa leaf gummies from Cosmos, in three flavours. Made for adults, 18 and over.",
 };
 
-export const viewport: Viewport = { themeColor: "#050816" };
+export const viewport: Viewport = { themeColor: "#050505" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -1,0 +1,120 @@
+/* The leaf story: the COSMOS hero with the leaf in its O, then the leaf's journey (the motion of motionsites'
+   "Cookie Tin" prompt) over a curved band of stars. Black and white, with orange kept to about a tenth.
+   One design pixel on a 1440x900 frame is 1u; phones and tall screens use a 390x844 frame. */
+.ls {
+  --u: min(100vw / 1440, 100vh / 900);
+  --bone: #f5f3ee;
+  --ink: #1a1a1a;
+  --line: rgb(255 255 255 / 0.16);
+  --orange: #9fc657;
+  color: #fff;
+  font-family: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
+  background: transparent;
+  overflow-x: clip;
+}
+@media (max-width: 819px), (max-aspect-ratio: 4/5) {
+  .ls { --u: min(100vw / 390, 100vh / 844); }
+}
+.ls .disp { font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+.ls a { color: inherit; text-decoration: none; }
+.ls :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+/* the fixed canvas (the leaf and the stars), between the section backgrounds and the words */
+.ls-gl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+
+/* sections: see-through to the site's night sky (SpaceSky); no z-index of their own */
+.ls-sec { position: relative; height: 100vh; height: 100svh; min-height: 620px; background: transparent; }
+
+/* ---- 1. the hero ---- */
+.ls-hero { overflow: hidden; background: transparent; }
+.ls-logo { position: absolute; top: calc(40 * var(--u)); left: calc(40 * var(--u)); z-index: 8; font-size: calc(30 * var(--u)); color: #fff; }
+.ls-word {
+  position: absolute;
+  inset: 0 0 8% 0;
+  margin: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 min(18.5vw, 46vh) / 1 var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.045em;
+  color: var(--bone);
+  white-space: nowrap;
+}
+/* the second O's place: the 3D leaf stands in it */
+.ls-slot { display: inline-block; width: 0.84em; height: 0.72em; margin: 0 0.01em; }
+.ls-ask { position: absolute; left: calc(40 * var(--u)); right: calc(40 * var(--u)); bottom: calc(118 * var(--u)); z-index: 7; }
+.ls-ask p { margin: 0 0 calc(14 * var(--u)); font-size: clamp(16px, calc(34 * var(--u)), 40px); line-height: 1.05; text-transform: uppercase; color: var(--bone); }
+.ls-bar { display: block; height: calc(14 * var(--u)); min-height: 10px; border: 2px solid var(--bone); border-radius: 999px; overflow: hidden; padding: 2px; }
+.ls-bar-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--bone), var(--orange)); transform: scaleX(0); transform-origin: left; }
+.ls-sound { position: absolute; left: calc(40 * var(--u)); bottom: calc(24 * var(--u)); z-index: 8; }
+
+/* ---- 2–4. the words beside the travelling leaf ---- */
+.ls-copy { position: absolute; top: 52%; transform: translateY(-50%); z-index: 7; width: calc(700 * var(--u)); text-shadow: 0 2px 24px rgb(0 0 0 / 0.85); }
+.ls-copy.left { left: calc(120 * var(--u)); }
+.ls-copy.right { left: 50%; }
+.ls-label { margin: 0 0 calc(18 * var(--u)); font: 600 calc(14 * var(--u)) var(--font-montserrat), sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: var(--orange); }
+.ls-copy h2 { margin: 0 0 calc(26 * var(--u)); font-size: calc(78 * var(--u)); line-height: 0.95; text-transform: uppercase; color: var(--bone); }
+.ls-copy p:not(.ls-label) { margin: 0 0 calc(32 * var(--u)); max-width: calc(440 * var(--u)); font-size: calc(19 * var(--u)); line-height: 1.45; color: rgb(255 255 255 / 0.86); }
+.ls .ls-btn { display: inline-flex; align-items: center; height: calc(56 * var(--u)); padding: 0 calc(30 * var(--u)); border-radius: 999px; background: var(--bone); color: #000; font-size: calc(18 * var(--u)); text-shadow: none; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.ls .ls-btn.orange { background: var(--orange); }
+.ls .ls-btn:hover { transform: scale(1.04); }
+.ls-copy > * { opacity: 0; transform: translateY(calc(26 * var(--u))); filter: blur(8px); transition: opacity 1s, transform 1s, filter 1s; transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.ls-copy.in > * { opacity: 1; transform: none; filter: none; }
+.ls-copy.in > :nth-child(2) { transition-delay: 0.1s; }
+.ls-copy.in > :nth-child(3) { transition-delay: 0.2s; }
+.ls-copy.in > :nth-child(4) { transition-delay: 0.3s; }
+
+/* the story's lists: what to expect, why a gummy, and the strength scale */
+.ls-expect { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(16 * var(--u)); max-width: calc(520 * var(--u)); }
+.ls-expect li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(14 * var(--u)); align-items: start; font-size: calc(17 * var(--u)); line-height: 1.45; color: rgb(255 255 255 / 0.86); }
+.ls-expect b { display: block; font: 700 calc(18 * var(--u)) var(--font-montserrat), sans-serif; color: var(--bone); text-transform: uppercase; letter-spacing: 0.04em; }
+.ls-ico { width: calc(40 * var(--u)); height: calc(40 * var(--u)); min-width: 30px; min-height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--orange); box-shadow: inset 0 0 0 1px rgb(159 198 87 / 0.45); }
+.ls-ico svg { width: 52%; height: 52%; }
+.ls-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: calc(12 * var(--u)); max-width: calc(560 * var(--u)); }
+.ls-ladder li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(14 * var(--u)); align-items: center; padding: calc(10 * var(--u)) calc(14 * var(--u)); border-radius: calc(16 * var(--u)); background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px var(--line); }
+.ls-ladder b { font: 700 calc(19 * var(--u)) var(--font-montserrat), sans-serif; color: var(--bone); }
+.ls-ladder em { font-style: normal; color: var(--orange); font-size: calc(15 * var(--u)); }
+.ls-ladder small { display: block; margin-top: 2px; font-size: calc(14 * var(--u)); line-height: 1.35; color: rgb(255 255 255 / 0.7); }
+.ls-meter { display: flex; gap: 3px; width: calc(64 * var(--u)); min-width: 44px; }
+.ls-meter i { flex: 1; height: 6px; border-radius: 99px; background: rgb(255 255 255 / 0.14); }
+.ls-meter i.on { background: var(--orange); }
+.ls-off { margin: calc(14 * var(--u)) 0 0 !important; font-size: calc(15 * var(--u)) !important; color: rgb(255 255 255 / 0.7) !important; }
+.ls-off b { color: var(--bone); }
+.ls-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(18 * var(--u)); margin-top: calc(30 * var(--u)); }
+.ls-rule { font: 600 calc(13 * var(--u)) var(--font-montserrat), sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(255 255 255 / 0.6); }
+
+/* ---- the opening, once the way in has opened ---- */
+.ls .stagefade { opacity: 0; filter: blur(24px); }
+.ls.go .stagefade { animation: ls-stage 0.6s ease-out forwards; }
+@keyframes ls-stage { to { opacity: 1; filter: blur(0); } }
+.ls-ui { opacity: 0; }
+.ls.go .ls-ui { animation: ls-fade 0.5s ease-out 0.4s forwards; }
+@keyframes ls-fade { to { opacity: 1; } }
+
+/* ---- phones and tall screens (units of the 390x844 frame) ---- */
+@media (max-width: 819px), (max-aspect-ratio: 4/5) {
+  .ls-sec { min-height: 560px; }
+  .ls-logo { top: calc(20 * var(--u)); left: calc(18 * var(--u)); font-size: calc(20 * var(--u)); }
+  .ls-word { inset: 0 0 18% 0; font-size: 19vw; }
+  .ls-ask { left: calc(18 * var(--u)); right: calc(18 * var(--u)); bottom: calc(96 * var(--u)); }
+  .ls-ask p { font-size: calc(22 * var(--u)); }
+  .ls-sound { left: calc(18 * var(--u)); bottom: calc(22 * var(--u)); }
+  .ls-copy, .ls-copy.left, .ls-copy.right { left: calc(22 * var(--u)); right: calc(22 * var(--u)); width: auto; top: calc(110 * var(--u)); transform: none; }
+  .ls-label { font-size: calc(11 * var(--u)); }
+  .ls-copy h2 { font-size: calc(40 * var(--u)); margin-bottom: calc(16 * var(--u)); }
+  .ls-expect li { font-size: calc(13.5 * var(--u)); }
+  .ls-expect b { font-size: calc(14 * var(--u)); }
+  .ls-ladder b { font-size: calc(15 * var(--u)); }
+  .ls-ladder em, .ls-off { font-size: calc(12.5 * var(--u)) !important; }
+  .ls-ladder small { font-size: calc(11.5 * var(--u)); }
+  .ls-ladder li { padding: 8px 10px; }
+  .ls-copy p:not(.ls-label) { font-size: calc(14.5 * var(--u)); }
+  .ls .ls-btn { height: calc(46 * var(--u)); font-size: calc(15 * var(--u)); }
+}
+
+/* ---- reduced motion: everything in place at once ---- */
+@media (prefers-reduced-motion: reduce) {
+  .ls .stagefade, .ls-ui, .ls-copy > * { opacity: 1 !important; filter: none !important; animation: none !important; transition: none !important; }
+  .ls-copy > * { transform: none !important; }
+}

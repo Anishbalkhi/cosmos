@@ -29,8 +29,12 @@ export function SmoothScroll() {
       lenis.scrollTo(el ?? 0, { duration: 1.6 });
     };
     document.addEventListener("click", onClick);
+    // other parts of the page ask for a glide to a scroll position (the range's product switcher)
+    const onGlide = (e: Event) => lenis.scrollTo((e as CustomEvent<number>).detail, { duration: 1.4 });
+    window.addEventListener("cosmos:scrollto", onGlide);
     return () => {
       document.removeEventListener("click", onClick);
+      window.removeEventListener("cosmos:scrollto", onGlide);
       gsap.ticker.remove(tick);
       lenis.destroy();
     };

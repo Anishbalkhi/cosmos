@@ -1,70 +1,78 @@
+/**
+ * The range, as the client sent it for production (2 Dec 2026): four gummies from mildest to strongest, and
+ * Nirvana Bites (dried fruit with earthy crushed leaves). Names, descriptions, purposes and taglines are her words.
+ * Prices, flavours, doses and the colour scheme are not in yet: the colours below are placeholders in the brand's
+ * orange family, to be swapped when she sends the scheme.
+ */
 export type Product = {
   slug: string;
   name: string;
-  need: "Rest" | "Balance" | "Focus";
-  line: string;
-  price: number;
-  count: number;
-  mg: number;
+  kind: "Gummies" | "Bites";
+  /** 1 mildest .. 4 strongest; null for the bites, which sit outside the scale */
+  strength: number | null;
+  description: string;
+  purpose: string;
+  tagline: string;
   color: string;
   glow: string;
-  with: string[];
-  flavour: string;
-  actives: { name: string; amount: string; hue: string }[];
 };
 
-// Plain, factual lines only: what each is for and what is in it, no effect claims.
 export const products: Product[] = [
+  {
+    slug: "space-elevator",
+    name: "Space Elevator",
+    kind: "Gummies",
+    strength: 1,
+    description: "A light, smooth lift for first-timers or low-dose fans.",
+    purpose: "Easing in, social evenings, micro-dosing.",
+    tagline: "Rise slowly.",
+    // colours from the pack faces (2 Dec 2026)
+    color: "#3a66d4",
+    glow: "#a9bcf2",
+  },
+  {
+    slug: "lunar-landing",
+    name: "Lunar Landing",
+    kind: "Gummies",
+    strength: 2,
+    description: "A balanced, gentle step up that stays comfortable and clear.",
+    purpose: "Relaxed weekends, creative time, winding down.",
+    tagline: "One small step.",
+    color: "#d8d2c2",
+    glow: "#f0a63a",
+  },
+  {
+    slug: "asteroid-belt",
+    name: "Asteroid Belt",
+    kind: "Gummies",
+    strength: 3,
+    description: "A bold, dense experience for regular users.",
+    purpose: "Deep unwind, movies, music, late nights at home.",
+    tagline: "Dense. Steady. Unmissable.",
+    color: "#a94b2b",
+    glow: "#d9774a",
+  },
   {
     slug: "event-horizon",
     name: "Event Horizon",
-    need: "Rest",
-    line: "Named for the edge of a black hole, where the day falls away.",
-    price: 1499,
-    count: 30,
-    mg: 5,
-    color: "#7b5cff",
-    glow: "#b79cff",
-    with: ["Ashwagandha", "Chamomile"],
-    flavour: "Blackcurrant",
-    actives: [
-      { name: "Ashwagandha", amount: "50 mg", hue: "#d9b27a" },
-      { name: "Chamomile", amount: "25 mg", hue: "#f6e7a6" },
-    ],
+    kind: "Gummies",
+    strength: 4,
+    description: "Maximum strength for experienced users only.",
+    purpose: "Full evening relaxation at home.",
+    tagline: "Know your limit. Then pass it.",
+    color: "#18181c",
+    glow: "#ff8a3c",
   },
   {
-    slug: "nirvana",
-    name: "Nirvana",
-    need: "Balance",
-    line: "Named for a steady climb above the noise, no rockets needed.",
-    price: 1399,
-    count: 30,
-    mg: 5,
-    color: "#19b9a8",
-    glow: "#7fe6da",
-    with: ["L-theanine", "Brahmi"],
-    flavour: "Mango",
-    actives: [
-      { name: "L-theanine", amount: "100 mg", hue: "#bfefe6" },
-      { name: "Brahmi", amount: "50 mg", hue: "#8fd18a" },
-    ],
-  },
-  {
-    slug: "moonwalk-bytes",
-    name: "Moonwalk Bytes",
-    need: "Focus",
-    line: "Named for the zone that is just right: not too wired, not too slow.",
-    price: 1399,
-    count: 30,
-    mg: 5,
-    color: "#e8a92e",
-    glow: "#f6d27a",
-    with: ["Lion’s mane", "Shankhpushpi"],
-    flavour: "Orange",
-    actives: [
-      { name: "Lion’s mane", amount: "100 mg", hue: "#f2e6d0" },
-      { name: "Shankhpushpi", amount: "50 mg", hue: "#8fb7ff" },
-    ],
+    slug: "nirvana-bites",
+    name: "Nirvana Bites",
+    kind: "Bites",
+    strength: null,
+    description: "A natural, earthy blend with real dried-fruit texture and a grounded flavor.",
+    purpose: "Mindful evenings, slow-down rituals, wellness-minded customers.",
+    tagline: "Find your calm.",
+    color: "#5b7b46",
+    glow: "#f2c95c",
   },
 ];
 
