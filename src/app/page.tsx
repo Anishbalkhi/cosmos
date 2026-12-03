@@ -1,51 +1,42 @@
-import { BlackHoleHero } from "@/components/home/BlackHoleHero";
-import { Manifesto } from "@/components/home/Manifesto";
-import { NeedsWheel } from "@/components/home/NeedsWheel";
-import { TheRange } from "@/components/home/TheRange";
-import { HowItWorks } from "@/components/home/HowItWorks";
-import { TheStandards } from "@/components/home/TheStandards";
-import { JournalTeaser } from "@/components/home/JournalTeaser";
-import { ClosingCta } from "@/components/home/ClosingCta";
-import { UniverseStage } from "@/components/journey/UniverseStage";
-import { StarDust } from "@/components/journey/StarDust";
-import { FlyBys } from "@/components/journey/FlyBys";
+import { Intro } from "@/components/Intro";
+import { Stage } from "@/components/Stage";
+import { Header } from "@/components/Header";
+import { Hero } from "@/components/Hero";
+import { Manifesto, Range } from "@/components/Chapters";
+import { Closing } from "@/components/Closing";
+import { Story } from "@/components/Story";
+import { Microdosing } from "@/components/Microdosing";
+import { Contact } from "@/components/Contact";
+import { Orbit } from "@/components/orbit/Orbit";
+import { SHOW_CONTACT, SHOW_MICRODOSING, SHOW_ORBIT, SHOW_RANGE, SHOW_STORY } from "@/lib/sections";
+import { SmoothScroll } from "@/components/SmoothScroll";
+import { SpaceSky } from "@/components/SpaceSky";
 
-// One voyage, following the light: every section is a stop (data-stop) on a single journey
-// (lib/journey.ts). One sky sits behind them all and one layer of star dust in front; the sections
-// are transparent or feathered, so the sky is what shows at every seam. The footer is stop 9.
+// The home page in the brief's seven sections, as one continuous story: a single 3D scene (Stage) runs
+// behind every chapter, driven by the scroll.
 export default function Home() {
   return (
-    <>
-      <UniverseStage />
-      {/* pulled up under the announcement bar and the transparent header, so the hero is exactly one screen tall */}
-      <div data-stop="0" className="-mt-[calc(4rem+var(--ann))] sm:-mt-[calc(5rem+var(--ann))]">
-        <BlackHoleHero />
-      </div>
-      <div data-stop="1">
-        <Manifesto />
-      </div>
-      <div data-stop="2">
-        <NeedsWheel />
-      </div>
-      <div data-stop="3">
-        <TheRange />
-      </div>
-      <div data-stop="4">
-        <HowItWorks />
-      </div>
-      {/* stops 5 and 6 share one seam: the old proof strip and plant are one section now */}
-      <div data-stop="5" aria-hidden />
-      <div data-stop="6">
-        <TheStandards />
-      </div>
-      <div data-stop="7">
-        <JournalTeaser />
-      </div>
-      <div data-stop="8">
-        <ClosingCta />
-      </div>
-      <FlyBys />
-      <StarDust />
-    </>
+    <main id="top">
+      <SmoothScroll />
+      {/* the range's night sky, behind every section (the user's request, 2 Dec 2026) */}
+      <SpaceSky />
+      <Stage />
+      <Intro />
+      <Header />
+      <Hero />
+      <Manifesto />
+      {/* Cannabis in India: drawn in 2D over the scene, which waits behind it (its words are a draft) */}
+      {SHOW_STORY && <Story />}
+      {SHOW_RANGE && <Range />}
+      {/* The Art of Microdosing: the client's education section, in pictures */}
+      {SHOW_MICRODOSING && <Microdosing />}
+      {/* Contact: the white page where the figure takes the leaf (the user's motionsites prompt) */}
+      {SHOW_CONTACT && <Contact />}
+      {/* The range as a fly-in over a floating moss island (the user's Mossline prompt), in the contact page's place */}
+      {SHOW_ORBIT && <Orbit />}
+      {/* hidden for now (client's call, 26 Nov 2026): Science, Numbers and Dosing from Chapters, and the
+          journal in Closing. Put them back here, in this order, to bring them back. */}
+      <Closing />
+    </main>
   );
 }
