@@ -5,6 +5,7 @@ import { createMeadow, type Meadow } from "./meadow";
 import { COLA, LEAF_GREENS, PLANT_FS, PUSH, STEM, blend, createHalo, createSeeds } from "./botanicals";
 import { pouchLabel } from "./pouchLabel";
 import { products } from "@/lib/data";
+import { precompile } from "./precompile";
 
 /**
  * One scene behind the whole home page (project brief, "Home page sections"), driven by one scroll value
@@ -443,6 +444,8 @@ export class StageScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.5 : 1.75));
+    // (shader compile errors are only looked for while developing: the check makes the page wait for each compile)
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.camera.position.set(0, 0, 10);
     const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
 
@@ -668,6 +671,9 @@ export class StageScene {
     });
 
     this.resize();
+    // every part's shaders are prepared now, a part at a time in idle moments, while the intro plays: otherwise each part's are
+    // compiled the first time it shows, and the page froze for up to two seconds there (perf audit, 3 Dec 2026)
+    void precompile(this.renderer, this.scene, this.camera, () => !this.gone);
     if (reduced) {
       this.render(4);
       this.onFirstFrame?.();
@@ -975,7 +981,10 @@ export class StageScene {
     this.renderer.render(this.scene, this.camera);
   }
 
+  private gone = false;
+
   dispose() {
+    this.gone = true;
     cancelAnimationFrame(this.raf);
     this.disposers.forEach((d) => d());
     this.scene.traverse((obj) => {

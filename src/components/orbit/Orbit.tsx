@@ -7,6 +7,8 @@ import { FACES, PackFace } from "@/components/PackFace";
 import type { PlanetScene } from "./planets";
 import type { PouchFace } from "../pouch/pouch";
 import { Shelf } from "./Shelf";
+import { whenStill } from "@/lib/whenStill";
+import { stage } from "@/lib/stage";
 
 /**
  * 3. The range, as a fly-in (the user's Mossline prompt, 2 Dec 2026, in place of the contact page): a pinned
@@ -46,12 +48,6 @@ const VISION_WORDS = VISION.map((l, li) => {
   const before = VISION.slice(0, li).reduce((n, x) => n + x.split(" ").length, 0);
   return l.split(" ").map((w, i, a) => ({ w: w + (i < a.length - 1 ? " " : ""), i: before + i }));
 });
-const STATS = [
-  { v: 5, d: 0, unit: "", label: "Formulas" },
-  { v: 4, d: 0, unit: "", label: "Strengths on one scale" },
-  { v: 100, d: 0, unit: "%", label: "Sativa leaf" },
-  { v: 18, d: 0, unit: "+", label: "Adults only" },
-];
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
@@ -85,9 +81,17 @@ export function Orbit() {
     const io2 = new IntersectionObserver(([e]) => e.isIntersecting && setGo(true), { threshold: 0.02 });
     io.observe(el);
     io2.observe(el);
+    // or as soon as the launch film plays: the page's thread is free then, and the range is ready long before anyone
+    // scrolls to it (perf check, 4 Dec 2026)
+    const onStage = () => {
+      if (stage.get().launching) setNear(true);
+    };
+    onStage();
+    const off = stage.subscribe(onStage);
     return () => {
       io.disconnect();
       io2.disconnect();
+      off();
     };
   }, []);
 
@@ -119,7 +123,6 @@ export function Orbit() {
     const railBtns = $$(".rail button");
     const prog = $(".prog i");
     const sol = $("#sol");
-    const statEls = $$(".stats b");
     let alive = true;
 
     // ---- the pack faces, on canvases, for every 3D pouch ----
@@ -135,7 +138,10 @@ export function Orbit() {
     // ---- the planets, in place of the prompt's video ----
     let planets: PlanetScene | null = null;
     let planetsOn = false;
-    void import("./planets").then(({ createPlanetScene }) => {
+    // (built in a still moment, unless the range is already on screen: see whenStill)
+    const rr = el.getBoundingClientRect();
+    const waitStill = rr.bottom > 0 && rr.top < innerHeight ? Promise.resolve() : whenStill();
+    void Promise.all([import("./planets"), waitStill]).then(([{ createPlanetScene }]) => {
       if (!alive) return;
       try {
         const p = createPlanetScene(cv);
@@ -144,6 +150,13 @@ export function Orbit() {
           if (!alive) return;
           planetsOn = true;
           setLit(true);
+        });
+        // one frame drawn ahead, off screen, with the pouches on: the first draw sends every shape to the graphics card
+        // (0.15 s on a phone), which used to land as the range scrolled into view
+        void Promise.all([p.ready, drawn]).then(() => {
+          if (!alive) return;
+          const t = tourAt(0);
+          p.frame(performance.now() / 1000, t.pos, t.creep, 0, 0);
         });
         // each product's pouch floats by its planet, wearing its pack face (drawn from the SVG faces on the page)
         void drawn.then((fs) => {
@@ -225,27 +238,18 @@ export function Orbit() {
       const v = on ? "visible" : "hidden";
       if (n.style.visibility !== v) n.style.visibility = v;
     };
-    let counted = false;
-    const countUp = () => {
-      counted = true;
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const k = ease(clamp((now - t0) / 1600));
-        statEls.forEach((b, i) => {
-          const s = STATS[i];
-          b.textContent = (s.v * k).toLocaleString("en-IN", { minimumFractionDigits: s.d, maximumFractionDigits: s.d }) + s.unit;
-        });
-        if (k < 1 && alive) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    };
     let active = -2;
     let raf = 0;
+    // whether the story is within reach of the screen, so the loop doesn't measure it every frame while it is far off
+    // (it now runs from the launch, through the hero and the manifesto: each measure there held up the scroll)
+    let within = false;
+    const reach = new IntersectionObserver(([e]) => (within = e.isIntersecting), { rootMargin: "110% 0px 60% 0px" });
+    reach.observe(story);
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      if (!within) return;
       const H = innerHeight;
       const sr = story.getBoundingClientRect();
-      if (!counted && sol.getBoundingClientRect().top < H * 0.6) countUp();
       if (sr.top > H * 1.5 || sr.bottom < -H) return;
       const dt = Math.min(64, now - last);
       last = now;
@@ -335,6 +339,7 @@ export function Orbit() {
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      reach.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
       for (const off of jumps) off();
@@ -458,15 +463,6 @@ export function Orbit() {
             <PackFace key={p.slug} slug={p.slug} name={p.name} tagline={p.tagline} />
           ))}
         </div>
-        <div className="stats">
-          {STATS.map((s) => (
-            <div key={s.label}>
-              <b>0</b>
-              <span>{s.label}</span>
-            </div>
-          ))}
-        </div>
-        <p className="fine">For adults, 18+ · Never drive after use · Start with one and wait two hours</p>
       </div>
     </section>
   );

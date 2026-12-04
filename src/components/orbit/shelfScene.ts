@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { makePouch, disposePouch, POUCH_H, type PouchFace } from "../pouch/pouch";
+import { precompile } from "../three/precompile";
+import { warmPmrem } from "../three/pmremWarm";
 
 /**
  * The range's shelf (the user's "Folio Room" prompt, adapted to Cosmos, 3 Dec 2026): the five pouches stand in a row
@@ -44,15 +46,25 @@ const zero = (): Spring => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, o: 1 
 
 export function createShelf(host: HTMLElement, canvas: HTMLCanvasElement, items: ShelfItem[], ev: ShelfEvents): Shelf {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  // (shader compile errors are only looked for while developing: the check makes the page wait for each compile)
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  // the soft studio light on the pouches. (Made once its shaders have compiled in the background, while the shelf is
+  // still off screen: made at once it held the page for 0.6 s (perf audit, 4 Dec 2026). If the shelf shows first, it is
+  // made right then, as before. The light is the same either way.)
+  let envMade = false;
+  const makeEnv = () => {
+    if (envMade) return;
+    envMade = true;
+    scene.environment = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+  };
   scene.environmentIntensity = 0.12;
-  room.dispose();
-  pmrem.dispose();
   // a soft, nearly frontal white key (so a face lit straight on shows its printed colour), a dim fill, a faint rim
   const key = new THREE.DirectionalLight(0xffffff, KEY_I);
   key.position.set(-1.6, 2.4, 6);
@@ -249,6 +261,7 @@ export function createShelf(host: HTMLElement, canvas: HTMLCanvasElement, items:
       if (focus !== null && (r.bottom < -innerHeight * 0.3 || r.top > innerHeight * 1.3)) close();
       return;
     }
+    makeEnv();
     if (introAt < 0 && r.top < innerHeight * 0.55) introAt = now;
     const dt = Math.min(0.033, (now - last) / 1000);
     last = now;
@@ -364,6 +377,13 @@ export function createShelf(host: HTMLElement, canvas: HTMLCanvasElement, items:
     });
     renderer.render(scene, camera);
   };
+  // the pouches' shaders are prepared now, a pouch part at a time in idle moments, long before the shelf is on screen (perf audit, 3 Dec 2026)
+  let gone = false;
+  void warmPmrem(renderer, pmrem, room, 0.04).then(() => {
+    if (gone) return;
+    makeEnv();
+    return precompile(renderer, scene, camera, () => !gone);
+  });
   raf = requestAnimationFrame(loop);
 
   return {
@@ -392,6 +412,7 @@ export function createShelf(host: HTMLElement, canvas: HTMLCanvasElement, items:
       return { x: r.left + P.x - w / 2, y: r.top + P.y - h / 2, w, h };
     },
     dispose() {
+      gone = true;
       cancelAnimationFrame(raf);
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerdown", onDown);
@@ -405,6 +426,10 @@ export function createShelf(host: HTMLElement, canvas: HTMLCanvasElement, items:
         (pk.hit.material as THREE.Material).dispose();
       }
       scene.environment?.dispose();
+      if (!envMade) {
+        room.dispose();
+        pmrem.dispose();
+      }
       renderer.dispose();
     },
   };

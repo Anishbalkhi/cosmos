@@ -7,6 +7,8 @@ import { createSky } from "./sky";
  */
 export function createSkyScene(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
+  // (shader errors are only looked for while developing: the check makes the page wait for each compile)
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setClearColor(0x000000, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
@@ -32,5 +34,10 @@ export function createSkyScene(canvas: HTMLCanvasElement) {
     sky.dispose();
     renderer.dispose();
   };
-  return { resize, render, dispose };
+  // the shaders, prepared off the page's thread before the first draw (resolves either way)
+  const ready = renderer.compileAsync(scene, camera).then(
+    () => undefined,
+    () => undefined,
+  );
+  return { resize, render, dispose, ready };
 }

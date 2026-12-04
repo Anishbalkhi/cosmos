@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/data";
 import { FACES } from "@/components/PackFace";
 import type { PouchFace } from "../pouch/pouch";
 import type { Shelf as ShelfScene } from "./shelfScene";
+import { picks as picksStore, usePicks } from "@/lib/picks";
+import { whenStill } from "@/lib/whenStill";
+import { pngOffThread } from "@/lib/pngOffThread";
 
 /**
  * The range, as a row of the real pouches (the user's pick from two prompts, 3 Dec 2026: "Folio Room", its books
@@ -12,20 +15,18 @@ import type { Shelf as ShelfScene } from "./shelfScene";
  * click one to open it beside its details, or filter gummies from bites. The scene is in shelfScene.ts; this is its
  * words and buttons.
  */
-const PICKS_KEY = "cosmos-picks";
-
 export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] | null }) {
   const host = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const pill = useRef<HTMLButtonElement>(null);
   const scene = useRef<ShelfScene | null>(null);
+  // a pick opened from the header before the scene was up: opened as soon as it is
+  const pending = useRef<number | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const [turned, setTurned] = useState(false);
-  const [picks, setPicks] = useState<string[]>([]);
-  const [picksOpen, setPicksOpen] = useState(false);
-  const [bump, setBump] = useState(0);
+  // the saved picks live in a shared store: their pill is in the header
+  const picks = usePicks((s) => s.picks);
   const [toast, setToast] = useState<{ msg: string; k: number } | null>(null);
   const [mini, setMini] = useState(0);
   const [seen, setSeen] = useState(false);
@@ -44,26 +45,8 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
     return () => io.disconnect();
   }, []);
 
-  // the saved picks (this browser only), read once the page is up
-  useEffect(() => {
-    const id = setTimeout(() => {
-      try {
-        const v = JSON.parse(localStorage.getItem(PICKS_KEY) ?? "[]");
-        if (Array.isArray(v)) setPicks(v.filter((s) => typeof s === "string"));
-      } catch {
-        // nothing saved
-      }
-    }, 0);
-    return () => clearTimeout(id);
-  }, []);
-  const savePicks = (next: string[]) => {
-    setPicks(next);
-    try {
-      localStorage.setItem(PICKS_KEY, JSON.stringify(next));
-    } catch {
-      // private window: they last until the page closes
-    }
-  };
+  useEffect(() => picksStore.load(), []);
+  const savePicks = picksStore.save;
 
   // the toast leaves on its own
   useEffect(() => {
@@ -73,7 +56,41 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
   }, [toast]);
 
   // the little pouch in the headline turns to the next face every 2.6 s
-  const thumbs = useMemo(() => (faces ? faces.map((f) => f.canvas.toDataURL("image/png")) : []), [faces]);
+  // (the same PNGs as before, encoded on a background thread (see pngOffThread): toBlob copied each canvas's pixels on
+  // the page's own thread, and all five at once held a scroll for 0.1 s. They are also made one at a time, each in a
+  // still, idle moment (perf audit, 3 and 4 Dec 2026). The header's picks keep using them.)
+  const [thumbs, setThumbs] = useState<string[]>([]);
+  useEffect(() => {
+    if (!faces) return;
+    let alive = true;
+    const made: string[] = [];
+    const idle = () =>
+      new Promise<void>((res) =>
+        "requestIdleCallback" in window ? requestIdleCallback(() => res(), { timeout: 1000 }) : setTimeout(res, 50),
+      );
+    const one = async (c: HTMLCanvasElement) => {
+      const b = await pngOffThread(c);
+      const u = b ? URL.createObjectURL(b) : c.toDataURL("image/png");
+      if (b) made.push(u);
+      return u;
+    };
+    void (async () => {
+      const us: string[] = [];
+      for (const f of faces) {
+        // (half a second without a scroll: a copy landing just as a scroll starts would still be felt)
+        await whenStill(4000, 500);
+        await idle();
+        if (!alive) return;
+        us.push(await one(f.canvas));
+      }
+      if (alive) setThumbs(us);
+    })();
+    return () => {
+      alive = false;
+      // (only when the faces are drawn again: the header's list may still be showing these)
+      setTimeout(() => made.forEach((u) => URL.revokeObjectURL(u)), 4000);
+    };
+  }, [faces]);
   useEffect(() => {
     if (!faces) return;
     const id = setInterval(() => setMini((m) => m + 1), 2600);
@@ -85,7 +102,13 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
     if (!faces || !host.current || !cv.current) return;
     let alive = true;
     let made: ShelfScene | null = null;
-    void import("./shelfScene").then(({ createShelf }) => {
+    // (built in a still moment, unless the shelf is already on screen: see whenStill)
+    const onScreen = () => {
+      const r = host.current?.getBoundingClientRect();
+      return !!r && r.bottom > 0 && r.top < innerHeight;
+    };
+    const waitStill = onScreen() ? Promise.resolve() : whenStill();
+    void Promise.all([import("./shelfScene"), waitStill]).then(([{ createShelf }]) => {
       if (!alive || !host.current || !cv.current) return;
       try {
         made = createShelf(
@@ -114,6 +137,11 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
           },
         );
         scene.current = made;
+        if (pending.current !== null) {
+          const i = pending.current;
+          pending.current = null;
+          setTimeout(() => scene.current?.open(i), 400);
+        }
       } catch (err) {
         // no WebGL: the range's words and the stats below still stand
         console.warn("shelf scene failed", err);
@@ -125,6 +153,27 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
       scene.current = null;
     };
   }, [faces, items]);
+
+  // the header's list shows each pick's picture and name, and opening one glides here and opens its pouch
+  useEffect(() => {
+    picksStore.setInfo(Object.fromEntries(items.map((it, i) => [it.slug, { name: it.name, thumb: thumbs[i] }])));
+  }, [items, thumbs]);
+  useEffect(() => {
+    picksStore.setOpener((slug) => {
+      const i = items.findIndex((it) => it.slug === slug);
+      const el = host.current;
+      if (i < 0 || !el) return;
+      const go = () => {
+        if (scene.current) scene.current.open(i);
+        else pending.current = i;
+      };
+      const top = el.getBoundingClientRect().top;
+      if (Math.abs(top) < 4) return go();
+      window.dispatchEvent(new CustomEvent("cosmos:scrollto", { detail: window.scrollY + top }));
+      setTimeout(go, 1500);
+    });
+    return () => picksStore.setOpener(null);
+  }, [items]);
 
   const sc = () => scene.current;
   const p = focus !== null ? items[focus] : null;
@@ -141,7 +190,7 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
     }
     savePicks([...picks, p.slug]);
     const from = sc()?.rectOf(focus);
-    const to = pill.current?.getBoundingClientRect();
+    const to = document.querySelector("[data-picks-pill]")?.getBoundingClientRect();
     if (from && to && thumbs[focus] && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const img = document.createElement("img");
       img.src = thumbs[focus];
@@ -159,9 +208,9 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
       );
       a.onfinish = () => {
         img.remove();
-        setBump((b) => b + 1);
+        picksStore.bump();
       };
-    } else setBump((b) => b + 1);
+    } else picksStore.bump();
   };
 
   const pickFilter = (k: string) => {
@@ -211,34 +260,6 @@ export function Shelf({ items, faces }: { items: Product[]; faces: PouchFace[] |
       <p className="hint" aria-hidden>
         Click a pouch to open it · Drag to throw
       </p>
-
-      <div className="picks" onPointerDown={stop}>
-        <button ref={pill} type="button" className="pill" aria-expanded={picksOpen} onClick={() => setPicksOpen((o) => !o)}>
-          My picks <b key={bump}>{picks.length}</b>
-        </button>
-        {picksOpen && (
-          <div className="drop">
-            {picks.length === 0 && <p>Open a pouch and save it here.</p>}
-            {picks.map((slug) => {
-              const i = items.findIndex((it) => it.slug === slug);
-              if (i < 0) return null;
-              return (
-                <button
-                  key={slug}
-                  type="button"
-                  onClick={() => {
-                    setPicksOpen(false);
-                    sc()?.open(i);
-                  }}
-                >
-                  {thumbs[i] && <img src={thumbs[i]} alt="" />}
-                  <span>{items[i].name}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
 
       {/* the open pouch's details */}
       <div className="panel" aria-live="polite" onPointerDown={stop}>

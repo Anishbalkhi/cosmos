@@ -150,14 +150,18 @@
   animation: ld-shine 1.8s ease-in-out infinite;
 }
 /* the loader's orbit (Intro.tsx): a slow turn, a glowing head, a flare when full */
-@keyframes ld-spin { to { transform: rotate(360deg); } }
-.ld-spin { animation: ld-spin 48s linear infinite; }
-.ld-head { box-shadow: 0 0 8px 2px rgb(159 198 87 / 0.85), 0 0 24px 7px rgb(159 198 87 / 0.32); }
-@keyframes ld-breathe { 50% { transform: scale(1.04); filter: drop-shadow(0 0 14px rgb(159 198 87 / 0.45)); } }
-.ld-leaf { filter: drop-shadow(0 0 6px rgb(159 198 87 / 0.25)); animation: ld-breathe 3.2s ease-in-out infinite; transition: opacity 0.3s; }
-.ld-orbit .ld-arc { transition: stroke-dasharray 0.12s linear; }
-.ld-orbit { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s; }
-.ld-orbit.is-full { transform: scale(1.04); filter: drop-shadow(0 0 18px rgb(159 198 87 / 0.35)); }
+/* the launch loader (LaunchScene.tsx, the launch film): a zoom-in on arrival. Intro.tsx plays the film. */
+/* opacity and scale only, so it runs on the compositor even while the 3D hero is still compiling */
+@keyframes lc-focus { from { opacity: 0; transform: scale(1.14); } to { opacity: 1; transform: none; } }
+.lc-scene { animation: lc-focus 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* the loader's count before the page's script runs (it used to sit at 000, then jump): the browser counts on the
+   script's own curve (ease-out cubic to 90 over 1.8 s), and the script carries on from the number it reached */
+@property --lc-n { syntax: "<integer>"; inherits: true; initial-value: 0; }
+@keyframes lc-n { from { --lc-n: 0; } to { --lc-n: 90; } }
+.lc-count-css { animation: lc-n 1.8s cubic-bezier(0.33, 1, 0.68, 1) 0.15s both; }
+.lc-n { counter-reset: lcn var(--lc-n); }
+.lc-n::after { content: "0" counter(lcn, decimal-leading-zero); }
+.lc-bar-css { transform: scaleX(calc(var(--lc-n) / 100)); }
 @keyframes ld-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.85; } }
 .ld-stars {
   background-image:
@@ -281,7 +285,7 @@ html { scrollbar-width: thin; scrollbar-color: rgb(245 245 240 / 0.22) transpare
 .fog { animation: fog-drift var(--d, 40s) ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-stars, .ld-fill, .ld-shine::after, .orb-breathe, .fog, .ld-spin, .ld-leaf { animation: none !important; }
+  .ld-stars, .ld-fill, .ld-shine::after, .orb-breathe, .fog, .lc-scene { animation: none !important; }
 }
 
 /* The Art of Microdosing's pictures (EduVisual.tsx): each part builds in, staggered by --i, once its screen is in
@@ -324,3 +328,18 @@ svg .ev-pop, svg .ev-fade { transform-box: fill-box; transform-origin: center; }
 .ev-grain { opacity: 0; }
 @keyframes ev-grain { from { transform: translateY(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .is-in .ev-grain { animation: none; } }
+
+/* "My picks" in the header (PicksPill.tsx) */
+@keyframes pick-bump { 40% { transform: scale(1.45); } }
+.picks-h { position: relative; text-transform: none; letter-spacing: 0; }
+.picks-h .pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 9px 0 16px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; color: #fff; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background 0.3s; }
+.picks-h .pill:hover { background: rgba(255, 255, 255, 0.13); }
+.picks-h .pill b { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: #fff; color: #0b0b0b; font-size: 11px; font-weight: 600; animation: pick-bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.picks-h .drop { position: absolute; right: 0; top: 52px; width: 240px; padding: 8px; border-radius: 16px; background: rgba(16, 16, 20, 0.9); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 20px 50px rgba(0, 0, 0, 0.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.picks-h .drop p { padding: 10px; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); }
+.picks-h .drop button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px; border-radius: 10px; font-size: 13px; color: #fff; text-align: left; }
+.picks-h .drop button:hover { background: rgba(255, 255, 255, 0.08); }
+.picks-h .drop img { width: 34px; height: 34px; border-radius: 6px; }
+.on-light .picks-h .pill { color: #0b0b0b; background: rgba(0, 0, 0, 0.05); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); }
+.on-light .picks-h .pill b { background: #0b0b0b; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .picks-h .pill b { animation: none; } }
