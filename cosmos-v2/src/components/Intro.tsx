@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { stage } from "@/lib/stage";
 import { SoundPill } from "./SoundPill";
-import { LeafMark, Wordmark } from "./LeafMark";
+import { Wordmark } from "./LeafMark";
 import { GateGrass } from "./GateGrass";
+import { LaunchScene } from "./LaunchScene";
 
 // the age check's row of facts, counting up as the card arrives (motionsites' "AI Runtime" stats row, the user's
 // pick, 2 Dec 2026), with facts already on the site
@@ -64,20 +65,20 @@ const remember = () => {
 };
 
 /**
- * The way in (redone at the user's ask, 3 Dec 2026: the big glass bar and the white circle "look too bad"): on the
- * black star sky, the logo's leaf sits inside a thin orbit; an orange arc runs round it as the page loads, led by a
- * small glowing planet, with COSMOS and the count below. Full, the orbit flares and lifts away. A first visit then
+ * The way in, as a launch (the user's launch film, 4 Dec 2026; the scene is LaunchScene.tsx): the rocket stands on its
+ * pad while the page loads and the count runs; at 100% the film plays, the rocket lifts off and leaves the frame, and
+ * COSMOS focuses in over the empty sky. A first visit then
  * meets the "Are you 18 or older?" card (the client asked for age verification as the first page, 29 Nov 2026);
  * Yes, or a remembered yes (30 days), fades the way in out over the hero, which is already moving behind it.
  */
 export function Intro() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [pct, setPct] = useState(0);
+  // the page's script is counting (before that the browser counts in CSS: see .lc-count-css)
+  const [counting, setCounting] = useState(false);
   const [answer, setAnswer] = useState<"ask" | "no">("ask");
   // whether the question was shown this visit (it then fades out as the window opens)
   const [asked, setAsked] = useState(false);
-  // 100%: the orbit flares, then the way in moves on
-  const [full, setFull] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const yesRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
@@ -113,18 +114,31 @@ export function Intro() {
     open();
   };
 
-  // loading: the counter follows the same curve as the ball; the last 10% waits for the page and the hero
+  // loading: the counter follows the same curve as the ball; the last 10% waits for the page and the hero.
+  // (4 Dec 2026, from the live site frame by frame: it sat at 000 until the page's script ran, then jumped to 87 after
+  // a busy moment. Now the browser counts in CSS from the first paint, the script carries on from the number it got
+  // to, and a busy moment only pauses the count instead of skipping it.)
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t0 = performance.now() + 150;
     const dur = reduced ? 300 : 1800;
     const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+    const countEl = document.querySelector<HTMLElement>(".lc-count");
+    const v0 = countEl ? Math.min(90, Math.max(0, parseInt(getComputedStyle(countEl).getPropertyValue("--lc-n"), 10) || 0)) : 0;
+    // where on the curve that number sits
+    let k = 1 - Math.cbrt(1 - v0 / 90);
+    setPct(v0);
+    setCounting(true);
     let raf = 0;
     let done = false;
+    let last = performance.now();
+    let counted = () => {};
+    const countedUp = new Promise<void>((r) => (counted = r));
     const tick = (now: number) => {
       if (done) return;
-      const k = Math.min(1, Math.max(0, (now - t0) / dur));
+      k = Math.min(1, k + Math.min(50, now - last) / dur);
+      last = now;
       setPct(Math.round(90 * ease(k)));
+      if (k >= 1) counted();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -141,38 +155,72 @@ export function Intro() {
       });
     });
     const loaded = document.readyState === "complete" ? Promise.resolve() : new Promise((r) => window.addEventListener("load", r, { once: true }));
-    const minTime = new Promise((r) => setTimeout(r, dur + 200));
-    void Promise.all([document.fonts?.ready, loaded, heroReady, minTime]).then(() => {
+    const minTime = countedUp.then(() => new Promise((r) => setTimeout(r, 200)));
+    // the launch film buffered through, so it doesn't stall mid-climb; capped, since a phone may not fetch it ahead
+    // of play (it then loads as it plays: the timeline below waits with it)
+    const film = document.querySelector<HTMLVideoElement>(".lc-video");
+    const filmReady = new Promise<void>((r) => {
+      if (!film || reduced || film.readyState >= 4) return r();
+      film.addEventListener("canplaythrough", () => r(), { once: true });
+    });
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    void Promise.all([document.fonts?.ready, loaded, heroReady, minTime])
+      .then(() => Promise.race([filmReady, wait(2500)]))
+      .then(() => {
       done = true;
       cancelAnimationFrame(raf);
       const known = remembered();
       const o = { v: 90 };
-      const leave = () =>
-        gsap.to(".in-load > *", {
-          y: -20,
-          opacity: 0,
-          duration: reduced ? 0.01 : 0.55,
-          stagger: 0.05,
-          ease: "expo.in",
-          delay: known ? 0.25 : 0.1,
-          onComplete: known
-            ? open
-            : () => {
-                setAsked(true);
-                setPhase("gate");
-              },
-        });
+      // someone who already said yes goes straight in; everyone else meets the question in the launch's place
+      const next = known
+        ? open
+        : () => {
+            setAsked(true);
+            setPhase("gate");
+          };
+      const launch = () => {
+        if (reduced) {
+          gsap.to(".lc-wrap", { opacity: 0, duration: 0.01, onComplete: next });
+          return;
+        }
+        // the film's beats: the engines light at ~1 s, smoke rolls over the pad, the rocket climbs and has left the
+        // frame by ~6.8 s; COSMOS focuses in over the empty sky, then the film holds on its last frame as it fades
+        const tl = gsap.timeline({ onComplete: next });
+        tl.to(".lc-count", { opacity: 0, y: -14, duration: 0.4, ease: "power2.in" }, 0);
+        // someone coming back (a remembered yes) had ~14 s before the page (perf check, 4 Dec 2026): for them the film
+        // skips its still first second, runs a touch faster, and the page fades in as the rocket clears the frame,
+        // the hero's own COSMOS standing in for the title
+        const BACK_FROM = 0.9;
+        const BACK_RATE = 1.25;
+        if (known) tl.to({}, { duration: (6.0 - BACK_FROM) / BACK_RATE }, 0);
+        else {
+          tl.fromTo(".lc-title", { opacity: 0, scale: 1.06, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.9, ease: "power3.out" }, 6.9)
+            .to(".lc-title", { opacity: 0, y: -10, filter: "blur(6px)", duration: 0.5, ease: "power2.in" }, 8.3)
+            // the age question takes the launch's place
+            .to(".lc-wrap", { opacity: 0, duration: 0.5, ease: "power2.in" }, 8.45);
+        }
+        // the range down the page builds its 3D now, while the film plays and nothing else is working (it used to
+        // build during the manifesto's scroll, holding it for up to half a second on a phone; perf check, 4 Dec 2026)
+        stage.set({ launching: true });
+        if (film) {
+          if (known) {
+            film.currentTime = BACK_FROM;
+            film.playbackRate = BACK_RATE;
+          }
+          // the words wait for the film whenever it stops to load, so COSMOS never lands on the rocket
+          film.addEventListener("waiting", () => tl.pause());
+          film.addEventListener("playing", () => tl.resume());
+          film.muted = true;
+          // (a browser that won't play it, such as a phone in low-power mode: the first frame stays, and the words run)
+          void film.play()?.catch(() => tl.resume());
+        }
+      };
       gsap.to(o, {
         v: 100,
         duration: reduced ? 0.1 : 0.5,
         ease: "power2.inOut",
         onUpdate: () => setPct(Math.round(o.v)),
-        // full, the orbit flares; then it lifts away with the words: someone who already said yes goes straight in,
-        // everyone else meets the question in its place
-        onComplete: () => {
-          setFull(true);
-          setTimeout(leave, reduced ? 0 : 650);
-        },
+        onComplete: () => setTimeout(launch, reduced ? 0 : 250),
       });
     });
     return () => {
@@ -182,7 +230,6 @@ export function Intro() {
   }, [open]);
 
   if (phase === "gone") return null;
-  const status = pct >= 100 ? "Ready" : pct < 34 ? "Gathering starlight" : pct < 67 ? "Growing the leaf" : "Opening the sky";
 
   return (
     <div ref={root} className="fixed inset-0 z-[100]">
@@ -194,6 +241,7 @@ export function Intro() {
       >
         <div className="ld-stars pointer-events-none absolute inset-0" aria-hidden />
         <div className="ld-stars ld-stars-2 pointer-events-none absolute inset-0" aria-hidden />
+        {(phase === "loading" || (phase === "opening" && !asked)) && <LaunchScene pct={pct} counting={counting} />}
         {/* the age check's planet: a glowing horizon rising behind the card (motionsites' "AI Runtime"); the same
             planet comes back at the range */}
         {(phase === "gate" || (phase === "opening" && asked)) && (
@@ -212,37 +260,9 @@ export function Intro() {
 
         <div className="relative flex flex-1 flex-col items-center justify-center px-4">
           {phase === "loading" && (
-            <div className="in-load flex flex-col items-center" aria-live="polite" aria-label={`Loading, ${pct} percent`}>
-              {/* the leaf in its orbit: a faint track, the orange arc of the count, a small planet at its head */}
-              <div className={`ld-orbit relative grid aspect-square w-[min(62vw,280px)] place-items-center${full ? " is-full" : ""}`} aria-hidden>
-                <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full -rotate-90 overflow-visible">
-                  <defs>
-                    <linearGradient id="ld-arc" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#d7e8b5" />
-                      <stop offset="1" stopColor="#9fc657" />
-                    </linearGradient>
-                  </defs>
-                  <circle cx="100" cy="100" r="92" fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="1" />
-                  <circle cx="100" cy="100" r="92" fill="none" stroke="url(#ld-arc)" strokeWidth="1.8" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} strokeOpacity={pct > 0 ? 1 : 0} className="ld-arc" />
-                </svg>
-                {/* an inner ring of fine dots, turning slowly */}
-                <svg viewBox="0 0 200 200" className="ld-spin absolute inset-[11%] h-[78%] w-[78%]">
-                  <circle cx="100" cy="100" r="96" fill="none" stroke="rgb(255 255 255 / 0.16)" strokeWidth="1.2" strokeLinecap="round" pathLength={180} strokeDasharray="0.01 3" />
-                </svg>
-                <span className="absolute inset-0 transition-transform duration-100" style={{ transform: `rotate(${pct * 3.6}deg)` }}>
-                  <span className="ld-head absolute left-1/2 top-[4%] h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#eef6dc]" />
-                </span>
-                <span className="ld-leaf relative w-[34%]" style={{ opacity: 0.35 + 0.65 * (pct / 100) }}>
-                  <LeafMark className="h-auto w-full" />
-                </span>
-              </div>
-              <p className="mt-9 pl-[0.6em] font-[family-name:var(--font-montserrat)] text-[15px] font-light tracking-[0.6em] text-star sm:text-base">COSMOS</p>
-              <p className="label mt-4 flex items-center gap-3 text-dust">
-                <span className="text-star tabular-nums">{String(pct).padStart(3, "0")}</span>
-                <span className="h-px w-6 bg-star/25" aria-hidden />
-                <span className="text-ember">{status}</span>
-              </p>
-            </div>
+            <p className="sr-only" aria-live="polite">
+              Loading, {pct} percent
+            </p>
           )}
 
           {(phase === "gate" || (phase === "opening" && asked)) && (

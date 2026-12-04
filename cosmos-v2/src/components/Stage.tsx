@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LeafMark } from "./LeafMark";
 import { stage } from "@/lib/stage";
+import { gpuReady } from "@/lib/gpuWarm";
 import { products } from "@/lib/data";
 import type { StageScene } from "./three/stage";
 
@@ -48,7 +49,8 @@ export function Stage() {
       return s;
     };
 
-    void import("./three/stage").then(({ StageScene }) => {
+    // (once the graphics are warmed up off the page's thread: see gpuWarm)
+    void Promise.all([import("./three/stage"), gpuReady()]).then(([{ StageScene }]) => {
       if (!alive || !canvas.current) return;
       try {
         scene = new StageScene(canvas.current, { small: window.innerWidth / window.innerHeight < 0.85, reduced });

@@ -1,0 +1,113 @@
+/* The footer (SiteFooter.tsx), after the user's reference landing page. */
+.sf {
+  --pill-dark: #28282a;
+  --ring: rgba(255, 255, 255, 0.4);
+  --trust-text: #c4c2c3;
+  --muted: #8e8e8e;
+  --nav-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(88px, 12vh, 124px) clamp(14px, 3vw, 32px) clamp(16px, 2.4vh, 28px);
+  overflow: hidden;
+  /* fades in from the range's sky above */
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), #000 28%);
+  color: #fff;
+  font-family: var(--font-geist), "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+.sf-field { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.sf > *:not(.sf-field) { position: relative; z-index: 1; }
+
+/* the shared rise-in: blurred, low and small, then settled */
+.sf .anim { opacity: 0; transform: translateY(22px) scale(0.98); filter: blur(6px); }
+.sf.in .anim { animation: sf-reveal 0.85s var(--ease) var(--d, 0s) forwards; }
+@keyframes sf-reveal { to { opacity: 1; transform: none; filter: blur(0); } }
+
+.sf-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 900px; }
+
+/* the rings and the pill */
+.sf-trust { --ts: clamp(36px, 4.5vw, 42px); display: inline-flex; align-items: center; margin-bottom: clamp(16px, 2.5vh, 26px); }
+.sf-trust .av { position: relative; flex: none; width: var(--ts); height: var(--ts); padding: 5px; border-radius: 50%; background: var(--pill-dark); border: 1px solid var(--ring); transition: transform 0.35s var(--ease); }
+.sf-trust .av + .av { margin-left: calc(var(--ts) * -0.42); }
+.sf-trust .a1 { z-index: 1; }
+.sf-trust .a2 { z-index: 2; }
+.sf-trust .a3 { z-index: 4; }
+.sf-trust:hover .a1 { transform: translateY(-2px); }
+.sf-trust:hover .a2 { transform: translateY(-4px); }
+.sf-trust:hover .a3 { transform: translateY(-2px); }
+.sf-trust .av i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
+.sf-trust .av svg { width: 70%; height: 70%; }
+.sf-trust .glyph .on { fill: #111; }
+.sf-trust .glyph .off { fill: transparent; }
+.sf-trust .tp { position: relative; z-index: 3; display: inline-flex; align-items: center; height: var(--ts); margin-left: calc(var(--ts) * -0.42); padding: 0 18px 0 calc(var(--ts) * 0.58); border-radius: 999px; background: var(--pill-dark); border: 1px solid var(--ring); color: var(--trust-text); font-size: clamp(12px, 1.4vw, 13.5px); font-weight: 500; white-space: nowrap; }
+
+/* the dot-matrix headline: two lines, each fading up in turn */
+.sf-head { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 0; font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif; }
+.sf-head .dl { display: block; max-width: 100%; opacity: 0; transform: translateY(14px); }
+.sf.in .sf-head .dl { animation: sf-line 0.85s var(--ease) var(--d, 0s) forwards; }
+@keyframes sf-line { to { opacity: 1; transform: none; } }
+
+.sf-sub { max-width: min(500px, 92%); margin: clamp(14px, 2.4vh, 22px) auto 0; font-size: clamp(calc(13.5px + 2pt), calc(1.55vw + 2pt), calc(16.5px + 2pt)); line-height: 1.55; font-weight: 400; color: rgba(208, 208, 208, 0.8); text-wrap: pretty; }
+
+/* the button: rises in, then its glow pulses once (on a wrapper, so the hover lift still works) */
+.sf-cta-in { margin-top: clamp(18px, 3vh, 28px); opacity: 0; transform: translateY(22px) scale(0.98); filter: blur(6px); }
+.sf.in .sf-cta-in { animation: sf-reveal 0.85s var(--ease) var(--d, 0s) forwards; }
+.sf.in .sf-cta { animation: sf-pulse 1.6s ease-out calc(var(--d, 0s) + 0.6s) both; }
+@keyframes sf-pulse { 40% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 0 34px rgba(255, 255, 255, 0.55), 0 0 80px rgba(255, 255, 255, 0.25); } }
+.sf-cta { display: inline-flex; align-items: center; padding: clamp(11px, 1.6vh, 13px) clamp(22px, 3vw, 28px); border-radius: 999px; background: #fff; color: #0b0b0b; font-size: clamp(13.5px, 1.5vw, 14.5px); font-weight: 600; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 22px rgba(255, 255, 255, 0.32), 0 0 44px rgba(255, 255, 255, 0.12); transition: transform 0.3s var(--ease), box-shadow 0.3s; }
+.sf-cta:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 30px rgba(255, 255, 255, 0.45), 0 0 64px rgba(255, 255, 255, 0.2); }
+
+/* the stats */
+.sf-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 16px; width: 100%; max-width: 920px; margin-top: clamp(28px, 5vh, 56px); }
+.sf-stats .st { display: flex; flex-direction: column; align-items: center; }
+.sf-stats .glyph { width: clamp(26px, 3.2vw, 36px); height: auto; }
+.sf-stats .glyph .on { fill: #fff; }
+.sf-stats .glyph .off { fill: rgba(255, 255, 255, 0.1); }
+.sf-stats b { display: block; margin-top: 12px; font-size: clamp(18px, 2.2vw, 26px); font-weight: 500; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.sf-stats span { display: block; margin-top: 3px; font-size: clamp(11px, 1.2vw, 12.5px); line-height: 1.45; color: var(--muted); }
+
+/* the nav bar: round logo, white pill of links, dark pill */
+.sf-nav { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 20px); width: 100%; max-width: 720px; margin-top: clamp(30px, 5vh, 52px); }
+.sf-logo { flex: none; display: grid; place-items: center; width: clamp(40px, 4.4vw, 46px); height: clamp(40px, 4.4vw, 46px); border-radius: 50%; background: #fff; box-shadow: var(--nav-shadow); transition: transform 0.3s var(--ease); }
+.sf-logo svg { width: 72%; height: 72%; }
+.sf-logo:hover { transform: scale(1.04); }
+.sf-links { flex: 1; display: flex; align-items: stretch; justify-content: space-around; max-width: 430px; height: clamp(44px, 5.2vw, 48px); padding: 4px 8px; border-radius: 999px; background: #fff; box-shadow: var(--nav-shadow); }
+.sf-links a { position: relative; display: flex; align-items: center; padding: 0 10px; color: #2e2e2e; font-size: clamp(13px, 1.4vw, 15px); font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; opacity: 0.5; transition: opacity 0.25s; }
+.sf-links a:hover, .sf-links a:focus-visible { opacity: 1; }
+/* three small dots under a link on hover */
+.sf-links a::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 3px; height: 3px; border-radius: 50%; background: #0b0b0b; box-shadow: -5px 0 #0b0b0b, 5px 0 #0b0b0b; transform: translateX(-50%); opacity: 0; transition: opacity 0.25s; }
+.sf-links a:hover::after, .sf-links a:focus-visible::after { opacity: 1; }
+.sf-top { flex: none; display: inline-flex; align-items: center; justify-content: center; height: clamp(44px, 5.2vw, 48px); padding: 0 22px; border-radius: 999px; background: var(--pill-dark); color: #c8c8c8; font-size: clamp(13px, 1.4vw, 15px); font-weight: 500; white-space: nowrap; box-shadow: var(--nav-shadow); transition: background 0.25s, color 0.25s, transform 0.25s; }
+.sf-top:hover { background: #323234; color: #fff; transform: translateY(-1px); }
+
+.sf-fine { margin-top: 18px; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, 0.42); }
+
+@media (max-width: 720px) {
+  .sf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sf-nav { flex-wrap: wrap; }
+  .sf-logo { width: 48px; height: 48px; }
+  .sf-links { min-width: 0; height: 48px; padding: 4px; }
+  .sf-links a { padding: 0 6px; font-size: 13px; }
+  .sf-top { flex-basis: 100%; height: 48px; }
+  /* clears the fixed sound pill in the bottom corner */
+  .sf { padding-bottom: 84px; }
+}
+@media (max-width: 420px) {
+  .sf-trust { --ts: 34px; }
+  .sf-trust .tp { font-size: 12px; padding-right: 14px; }
+}
+@media (max-height: 700px) {
+  .sf-trust { margin-bottom: 12px; }
+  .sf-stats { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf .anim, .sf .sf-cta-in, .sf .sf-head .dl { opacity: 1; transform: none; filter: none; }
+  .sf.in .anim, .sf.in .sf-cta-in, .sf.in .sf-head .dl, .sf.in .sf-cta { animation: none; }
+}

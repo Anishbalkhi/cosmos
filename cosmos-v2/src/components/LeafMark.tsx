@@ -22,6 +22,17 @@ function leaflet(a: number, len: number) {
   return `M0 0Q${f(tx / 2 + nx)} ${f(ty / 2 + ny)} ${f(tx)} ${f(ty)}Q${f(tx / 2 - nx)} ${f(ty / 2 - ny)} 0 0Z`;
 }
 
+/** The mark's leaflets alone, for drawing inside another SVG (1 unit = the longest leaflet, origin at the stem). */
+export function LeafPaths({ color = "#9fc657" }: { color?: string }) {
+  return (
+    <>
+      {LEAFLETS.map(([a, l]) => (
+        <path key={a} d={leaflet(a, l)} fill={color} />
+      ))}
+    </>
+  );
+}
+
 /** The Cosmos mark: seven thin leaflets meeting at one point. */
 export function LeafMark({ className, color = "#9fc657" }: { className?: string; color?: string }) {
   return (

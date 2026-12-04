@@ -4,6 +4,7 @@ import { NOISE } from "../space/noise";
 import { createSky } from "../space/sky";
 import { ATMO_FRAG, ATMO_VERT, PLANET_FRAG, PLANET_VERT } from "../space/planetShaders";
 import { makePouch, type PouchFace } from "../pouch/pouch";
+import { precompile } from "../three/precompile";
 
 /**
  * The range's fly-in, as five planets in place of the Mossline video (the user's request, 2 Dec 2026): one for each
@@ -171,6 +172,8 @@ const SUN_I = 2.7;
 
 export function createPlanetScene(canvas: HTMLCanvasElement): PlanetScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // (shader compile errors are only looked for while developing: the check makes the page wait for each compile)
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setClearColor(0x000000, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -429,6 +432,8 @@ export function createPlanetScene(canvas: HTMLCanvasElement): PlanetScene {
       scene.add(group);
       packs[k] = { group, tilt };
     });
+    // their shaders are prepared now, in idle moments, not the first time a pack comes into view (that froze the tour)
+    for (const pk of packs) if (pk) void precompile(renderer, pk.group, camera, () => !gone, scene);
   };
   const packAt = (k: number, t: number, pos: number) => {
     const pk = packs[k];
@@ -542,7 +547,9 @@ export function createPlanetScene(canvas: HTMLCanvasElement): PlanetScene {
     return { x: ((tmp.x + 1) / 2) * W, y: ((1 - tmp.y) / 2) * H, on: front && Math.abs(tmp.x) < 1.2 && Math.abs(tmp.y) < 1.2 };
   };
 
+  let gone = false;
   const dispose = () => {
+    gone = true;
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();

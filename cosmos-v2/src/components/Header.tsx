@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useStage } from "@/lib/stage";
 import { Wordmark } from "./LeafMark";
 import { SoundPill } from "./SoundPill";
+import { PicksPill } from "./PicksPill";
 import { SHOW_CONTACT, SHOW_ORBIT, SHOW_LAUNCH_LIST, SHOW_MICRODOSING, SHOW_RANGE, SHOW_STORY } from "@/lib/sections";
 
 // the manifesto is called the manifesto, so "story" only ever means the Cannabis in India story
@@ -82,7 +83,7 @@ export function Header() {
         <a href="#top" className="text-xl text-star sm:text-2xl" aria-label="Cosmos, back to the top">
           <Wordmark />
         </a>
-        <nav className="label flex items-center gap-8 text-star/80" aria-label="Sections">
+        <nav className="label flex items-center gap-3 text-star/80 lg:gap-8" aria-label="Sections">
           {LINKS.map((l) => (
             <a
               key={l.id}
@@ -98,6 +99,7 @@ export function Header() {
               Launch list
             </a>
           )}
+          {SHOW_ORBIT && <PicksPill />}
           {/* phones and tablets: the same links, behind a menu button */}
           <button
             type="button"
